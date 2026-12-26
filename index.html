@@ -1,0 +1,1917 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="통합 대시보드" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>캘린더 · 가계부 · 정기결제 · 차량 관리</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+    .calendar-cell { transition: all 0.15s ease; }
+    .calendar-cell:hover:not(.is-empty) { background-color: #f1f5f9; transform: translateY(-1px); }
+    .calendar-cell.is-selected {
+      background-color: #eef2ff !important;
+      border-color: #4f46e5 !important;
+      box-shadow: 0 0 0 1px #4f46e5;
+    }
+    .chip-btn { transition: all 0.15s ease; }
+    .chip-btn:not(.is-active) {
+      opacity: 0.48;
+      background-color: #f1f5f9 !important;
+      border-color: #e2e8f0 !important;
+      color: #64748b !important;
+    }
+    .soft-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .soft-scroll::-webkit-scrollbar-track { background: transparent; }
+    .soft-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .spin { animation: spin 0.9s linear infinite; }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .modal-backdrop { background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(2px); }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900">
+  <div id="sync-banner" class="hidden fixed top-0 inset-x-0 z-40 bg-indigo-600 text-white text-xs font-medium py-2 px-4 flex items-center justify-center gap-2 shadow">
+    <i data-lucide="loader-2" class="w-3.5 h-3.5 spin"></i>
+    <span id="sync-banner-text">데이터를 동기화 중입니다...</span>
+  </div>
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2.5rem)] sm:w-auto pointer-events-none"></div>
+
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+    <!-- Header -->
+    <header class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-sm">
+      <div class="space-y-1.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">
+            <i data-lucide="calendar-days" class="w-3.5 h-3.5"></i> 캘린더 · 가계부 · 정기결제 · 차량
+          </span>
+          <button id="btn-open-auth" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 transition"><i data-lucide="settings" class="w-3.5 h-3.5"></i>연결 설정</button>
+          <span id="sync-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">
+            <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> 연결 대기 중
+          </span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+          캘린더 일정 대시보드 <span id="header-range-label" class="text-slate-400 font-semibold text-base sm:text-xl"></span>
+        </h1>
+        <p class="text-sm text-slate-500">Google 캘린더, 김씨네 가계부, 정기결제 고정비, 차량 소모품을 한곳에서 관리하세요.</p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-refresh" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-sm font-semibold hover:bg-slate-50 transition">
+          <i data-lucide="refresh-cw" class="w-4 h-4"></i> 새로고침
+        </button>
+        <button id="btn-open-budget-add" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 text-sm font-semibold hover:bg-emerald-100 transition">
+          <i data-lucide="wallet" class="w-4 h-4"></i> 가계부 입력
+        </button>
+        <button id="btn-open-create" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 shadow-sm transition">
+          <i data-lucide="plus" class="w-4 h-4"></i> 새 일정
+        </button>
+      </div>
+    </header>
+
+    <!-- Main View Switcher -->
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="inline-flex items-center gap-1 bg-slate-200/70 p-1 rounded-xl" role="tablist">
+        <button data-view="calendar" type="button" class="view-tab px-4 py-2 rounded-lg text-sm font-semibold bg-white text-indigo-700 shadow-sm transition inline-flex items-center gap-1.5">
+          <i data-lucide="calendar" class="w-4 h-4"></i> 캘린더 · 일정
+        </button>
+        <button data-view="finance" type="button" class="view-tab px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition inline-flex items-center gap-1.5">
+          <i data-lucide="pie-chart" class="w-4 h-4"></i> 가계부 · 정기결제
+        </button>
+        <button data-view="vehicle" type="button" class="view-tab px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition inline-flex items-center gap-1.5">
+          <i data-lucide="car" class="w-4 h-4"></i> 차량 관리
+        </button>
+      </div>
+
+      <div id="calendar-window-controls" class="flex items-center gap-1.5">
+        <button id="btn-window-prev" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-600 hover:bg-slate-50">
+          <i data-lucide="chevrons-left" class="w-3.5 h-3.5"></i> 이전 2개월
+        </button>
+        <button id="btn-window-today" type="button" class="px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 text-xs font-semibold text-indigo-700 hover:bg-indigo-100">오늘</button>
+        <button id="btn-window-next" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-600 hover:bg-slate-50">
+          다음 2개월 <i data-lucide="chevrons-right" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 1: Calendar & Events                                           -->
+    <!-- =================================================================== -->
+    <div id="view-calendar" class="space-y-6">
+      <!-- KPI Row -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div class="bg-gradient-to-br from-indigo-600 to-indigo-700 text-white rounded-2xl p-5 shadow-sm flex flex-col justify-between min-h-[136px]">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-xs font-medium text-indigo-100">다가오는 주요 일정</p>
+              <div class="mt-1.5 flex items-baseline gap-2">
+                <span id="kpi-dday-badge" class="text-2xl font-bold shrink-0">-</span>
+                <span id="kpi-dday-title" class="text-sm font-semibold text-indigo-50 truncate">불러오는 중...</span>
+              </div>
+            </div>
+            <div class="p-2 rounded-xl bg-white/15 shrink-0"><i data-lucide="sparkles" class="w-4 h-4"></i></div>
+          </div>
+          <div class="mt-3 pt-2.5 border-t border-white/15 flex items-center justify-between text-xs text-indigo-100">
+            <span id="kpi-dday-sub" class="truncate">-</span>
+            <button id="btn-jump-next" type="button" class="hidden shrink-0 underline font-medium text-white">보기</button>
+          </div>
+        </div>
+
+                <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm flex flex-col justify-between min-h-[136px]">
+          <div class="flex items-start justify-between">
+            <div>
+              <p class="text-xs font-medium text-slate-500">가장 바쁜 날</p>
+              <p id="kpi-busy-day" class="mt-1.5 text-xl font-bold text-slate-900">-</p>
+            </div>
+            <div class="p-2 rounded-xl bg-amber-50 text-amber-600"><i data-lucide="flame" class="w-4 h-4"></i></div>
+          </div>
+          <p id="kpi-busy-sub" class="mt-3 pt-2.5 border-t border-slate-100 text-xs text-slate-500">총 0건</p>
+        </div>
+
+        <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm flex flex-col justify-between min-h-[136px]">
+          <div class="flex items-start justify-between">
+            <div>
+              <p id="kpi-m1-label" class="text-xs font-medium text-slate-500">첫째 달 일정</p>
+              <p class="mt-1.5 text-2xl font-bold text-slate-900"><span id="kpi-m1-total">0</span><span class="text-sm font-medium text-slate-400 ml-1">건</span></p>
+            </div>
+            <div class="p-2 rounded-xl bg-sky-50 text-sky-600"><i data-lucide="calendar" class="w-4 h-4"></i></div>
+          </div>
+          <p id="kpi-m1-breakdown" class="mt-3 pt-2.5 border-t border-slate-100 text-xs text-slate-500">-</p>
+        </div>
+
+        <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm flex flex-col justify-between min-h-[136px]">
+          <div class="flex items-start justify-between">
+            <div>
+              <p id="kpi-m2-label" class="text-xs font-medium text-slate-500">둘째 달 일정</p>
+              <p class="mt-1.5 text-2xl font-bold text-slate-900"><span id="kpi-m2-total">0</span><span class="text-sm font-medium text-slate-400 ml-1">건</span></p>
+            </div>
+            <div class="p-2 rounded-xl bg-violet-50 text-violet-600"><i data-lucide="calendar-range" class="w-4 h-4"></i></div>
+          </div>
+          <p id="kpi-m2-breakdown" class="mt-3 pt-2.5 border-t border-slate-100 text-xs text-slate-500">-</p>
+        </div>
+      </section>
+
+      <!-- Filters -->
+      <section class="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-semibold text-slate-500 mr-1 flex items-center gap-1"><i data-lucide="filter" class="w-3.5 h-3.5"></i> 필터</span>
+          <div id="calendar-chips" class="flex flex-wrap items-center gap-2"></div>
+          <button id="btn-reset-filters" type="button" class="ml-1 text-xs font-medium text-slate-500 hover:text-indigo-600 underline underline-offset-2 px-1.5 py-1">전체 선택</button>
+        </div>
+
+        <div class="relative w-full lg:w-72 shrink-0">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input id="search-input" type="text" placeholder="일정, 장소, 캘린더 검색..." class="w-full pl-9 pr-8 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 focus:bg-white transition" />
+          <button id="btn-clear-search" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+      </section>
+
+      <!-- Calendar + Day Detail -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-7 xl:col-span-8 bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-6 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div class="flex items-center gap-2">
+              <h2 id="calendar-month-title" class="text-lg sm:text-xl font-bold text-slate-900">-</h2>
+              <span id="calendar-month-badge" class="text-xs font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0건</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="btn-prev-month" type="button" class="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-35"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+              <button id="btn-cal-today" type="button" class="px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 text-xs font-semibold hover:bg-indigo-100">오늘</button>
+              <button id="btn-next-month" type="button" class="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-35"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-7 gap-1 sm:gap-1.5 mb-2 text-center text-xs font-semibold">
+            <div class="text-rose-500 py-1">일</div><div class="text-slate-500 py-1">월</div><div class="text-slate-500 py-1">화</div>
+            <div class="text-slate-500 py-1">수</div><div class="text-slate-500 py-1">목</div><div class="text-slate-500 py-1">금</div><div class="text-blue-500 py-1">토</div>
+          </div>
+          <div id="calendar-grid" class="grid grid-cols-7 gap-1 sm:gap-1.5"></div>
+        </div>
+
+        <aside class="lg:col-span-5 xl:col-span-4 bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-sm">
+          <div class="flex items-start justify-between gap-2 pb-4 border-b border-slate-100">
+            <div>
+              <p class="text-xs font-semibold text-indigo-600">선택 날짜 상세</p>
+              <h2 id="detail-date-title" class="text-lg font-bold text-slate-900 mt-0.5">-</h2>
+              <p id="detail-date-subtitle" class="text-xs text-slate-500 mt-0.5">-</p>
+            </div>
+            <button id="btn-add-selected-date" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold hover:bg-indigo-100 shrink-0">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> 일정 추가
+            </button>
+          </div>
+          <div id="detail-events-list" class="mt-4 space-y-3 max-h-[420px] overflow-y-auto soft-scroll pr-1"></div>
+        </aside>
+      </section>
+
+      <!-- Timeline + Event Chart -->
+      <section class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        <div class="xl:col-span-7 bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="list-ordered" class="w-5 h-5 text-indigo-600"></i> 다가오는 일정 타임라인
+              <span id="timeline-count-badge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0건</span>
+            </h2>
+            <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-medium text-slate-600 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl">
+              <input id="toggle-include-past" type="checkbox" class="w-3.5 h-3.5 rounded accent-indigo-600" /> 지난 일정 포함
+            </label>
+          </div>
+          <div id="timeline-list" class="space-y-2.5 max-h-[460px] overflow-y-auto soft-scroll pr-1"></div>
+        </div>
+
+        <div class="xl:col-span-5 bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-sm">
+          <h2 class="text-base font-bold text-slate-900">요일별 일정 분포</h2>
+          <p class="text-xs text-slate-500 mb-3">선택한 2개월 범위 내 캘린더 일정</p>
+          <div class="relative h-64"><canvas id="chart-weekday"></canvas></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 2: Budget & Recurring Payments                                 -->
+    <!-- =================================================================== -->
+    <div id="view-finance" class="hidden space-y-6">
+      <!-- Budget Month Bar -->
+      <div class="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <button id="btn-budget-prev" type="button" class="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+          <h2 id="budget-month-label" class="text-lg font-bold text-slate-900 min-w-[110px] text-center">-</h2>
+          <button id="btn-budget-next" type="button" class="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+          <span id="budget-sheet-badge" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-100">김씨네 가계부</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-open-rec-add" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-fuchsia-600 text-white text-xs sm:text-sm font-semibold hover:bg-fuchsia-700 transition">
+            <i data-lucide="plus" class="w-4 h-4"></i> 정기결제 추가
+          </button>
+          <button id="btn-open-budget-add-2" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs sm:text-sm font-semibold hover:bg-emerald-700 transition">
+            <i data-lucide="plus" class="w-4 h-4"></i> 수입·지출 입력
+          </button>
+        </div>
+      </div>
+
+      <div id="budget-warning-box" class="hidden bg-amber-50 border border-amber-200 text-amber-800 rounded-2xl p-4 text-xs sm:text-sm"></div>
+
+      <!-- Finance KPIs -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">이달의 수입</p>
+          <p id="fin-income" class="mt-2 text-2xl font-bold text-emerald-600">₩0</p>
+          <div id="fin-income-deltas" class="mt-2 space-y-1"></div>
+        </div>
+        <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">이달의 소비</p>
+          <p id="fin-expense" class="mt-2 text-2xl font-bold text-rose-600">₩0</p>
+          <div id="fin-expense-deltas" class="mt-2 space-y-1"></div>
+        </div>
+        <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">순잔액 (수입-소비)</p>
+          <p id="fin-net" class="mt-2 text-2xl font-bold text-slate-900">₩0</p>
+          <div id="fin-net-deltas" class="mt-2 space-y-1"></div>
+        </div>
+        <div class="bg-gradient-to-br from-fuchsia-600 to-indigo-600 text-white rounded-2xl p-5 shadow-sm">
+          <p class="text-xs font-medium text-fuchsia-100">월 정기결제 고정비 (환산)</p>
+          <p id="fin-rec-monthly" class="mt-2 text-2xl font-bold">₩0</p>
+          <p id="fin-rec-note" class="mt-1 text-[11px] text-fuchsia-100">연간 결제 월 환산 포함</p>
+          <p id="fin-rec-delta" class="mt-1.5 text-[10px] leading-snug text-white/90"></p>
+        </div>
+      </section>
+
+      <!-- Budget Chart + Entries -->
+      <section class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        <div class="xl:col-span-5 bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-sm">
+          <h3 class="text-base font-bold text-slate-900">카테고리별 지출 비중</h3>
+          <p class="text-xs text-slate-500 mb-3">김씨네 가계부 선택 월 기준</p>
+          <div class="relative h-64"><canvas id="chart-budget-cat"></canvas></div>
+          <div id="chart-budget-empty" class="hidden h-64 flex items-center justify-center text-xs text-slate-400">표시할 지출 내역이 없습니다.</div>
+        </div>
+
+        <div class="xl:col-span-7 bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-base font-bold text-slate-900">최근 가계부 내역</h3>
+            <span id="budget-entries-count" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0건</span>
+          </div>
+          <div id="budget-entries-list" class="space-y-2 max-h-[340px] overflow-y-auto soft-scroll pr-1"></div>
+        </div>
+      </section>
+
+      <!-- Recurring Income / Expense / Net Strip -->
+      <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4">
+          <p class="text-xs font-semibold text-emerald-700">월 정기 수입 (+)</p>
+          <p id="fin-rec-income" class="mt-1 text-xl font-bold text-emerald-700">+₩0</p>
+        </div>
+        <div class="bg-rose-50 border border-rose-200 rounded-2xl p-4">
+          <p class="text-xs font-semibold text-rose-700">월 정기 지출 (-)</p>
+          <p id="fin-rec-expense" class="mt-1 text-xl font-bold text-rose-700">-₩0</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4">
+          <p class="text-xs font-semibold text-slate-600">월 순고정흐름 (수입 - 지출)</p>
+          <p id="fin-rec-net" class="mt-1 text-xl font-bold text-slate-900">₩0</p>
+        </div>
+      </section>
+
+      <!-- Recurring Payments Manager -->
+      <section class="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="repeat" class="w-5 h-5 text-fuchsia-600"></i> 정기결제 목록
+            </h3>
+            <p class="text-xs text-slate-500 mt-0.5">김씨네 가계부 내 <strong class="text-slate-700">정기결제</strong> 시트 탭과 자동 동기화됩니다.</p>
+          </div>
+          <span id="rec-source-badge" class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">동기화 전</span>
+        </div>
+        <div id="recurring-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </section>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 3: Vehicle Management                                          -->
+    <!-- =================================================================== -->
+    <div id="view-vehicle" class="hidden space-y-6">
+      <!-- Vehicle Model & Legal Alerts Banner -->
+      <section class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-900 text-white">차량 연식</span>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">구매일 연동</span>
+          </div>
+          <h2 id="veh-model-name" class="text-base sm:text-lg font-bold text-slate-900">
+            차량 정보 (연결 후 표시)
+          </h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div class="rounded-xl border border-indigo-200 bg-indigo-50/70 px-3.5 py-2 text-xs">
+            <div class="font-bold text-indigo-800">법정 정기(종합)검사</div>
+            <div id="veh-insp-dday" class="text-[11px] text-indigo-700 font-semibold mt-0.5">연동 후 표시</div>
+          </div>
+          <div id="veh-autotax-badge" class="hidden rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs">
+            <div class="font-bold text-amber-900">자동차세 연납 신청 알림</div>
+            <div class="text-[11px] text-amber-800 font-medium mt-0.5">매년 1/16 ~ 말일 (위택스 직접 납부)</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- KPI Row -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div class="bg-gradient-to-br from-slate-800 to-slate-900 text-white rounded-2xl p-5 shadow-sm flex flex-col justify-between min-h-[132px]">
+          <div class="flex items-start justify-between">
+            <div>
+              <p class="text-xs font-medium text-slate-300">현재 주행거리</p>
+              <p id="veh-kpi-mileage" class="mt-1.5 text-2xl font-bold tracking-tight">62,016 km</p>
+            </div>
+            <button id="btn-edit-mileage" type="button" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition" title="주행거리 수정">
+              <i data-lucide="pencil" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <p id="veh-kpi-mileage-date" class="mt-2 pt-2 border-t border-white/10 text-xs text-slate-300">연동 후 자동 표시</p>
+        </div>
+
+        <div class="bg-white border border-rose-200 rounded-2xl p-5 shadow-sm flex flex-col justify-between min-h-[132px]">
+          <div class="flex items-start justify-between">
+            <div>
+              <p class="text-xs font-medium text-rose-600">교환 · 교체 필요</p>
+              <p class="mt-1.5 text-2xl font-bold text-rose-600"><span id="veh-kpi-urgent">0</span><span class="text-sm font-medium text-slate-400 ml-1">건</span></p>
+            </div>
+            <div class="p-2 rounded-xl bg-rose-50 text-rose-600"><i data-lucide="alert-circle" class="w-4 h-4"></i></div>
+          </div>
+          <p id="veh-kpi-urgent-note" class="mt-2 pt-2 border-t border-slate-100 text-xs text-slate-500">긴급 교체 항목 확인 중</p>
+        </div>
+
+        <div class="bg-white border border-amber-200 rounded-2xl p-5 shadow-sm flex flex-col justify-between min-h-[132px]">
+          <div class="flex items-start justify-between">
+            <div>
+              <p class="text-xs font-medium text-amber-600">점검 권장</p>
+              <p class="mt-1.5 text-2xl font-bold text-amber-600"><span id="veh-kpi-check">0</span><span class="text-sm font-medium text-slate-400 ml-1">건</span></p>
+            </div>
+            <div class="p-2 rounded-xl bg-amber-50 text-amber-600"><i data-lucide="wrench" class="w-4 h-4"></i></div>
+          </div>
+          <p class="mt-2 pt-2 border-t border-slate-100 text-xs text-slate-500">엔진오일 2027-02 예정 포함</p>
+        </div>
+
+        <div class="bg-white border border-indigo-200 rounded-2xl p-5 shadow-sm flex flex-col justify-between min-h-[132px]">
+          <div class="flex items-start justify-between">
+            <div>
+              <p class="text-xs font-medium text-indigo-600">자동차보험 갱신 (12/30)</p>
+              <p id="veh-kpi-ins-dday" class="mt-1.5 text-2xl font-bold text-indigo-700">D-5</p>
+            </div>
+            <div class="p-2 rounded-xl bg-indigo-50 text-indigo-600"><i data-lucide="shield-check" class="w-4 h-4"></i></div>
+          </div>
+          <div class="mt-2 pt-2 border-t border-slate-100 space-y-0.5">
+            <p id="veh-kpi-ins-date" class="text-[11px] text-slate-500">매년 12월 30일 만기 기준</p>
+            <p class="text-[11px] font-semibold text-emerald-700 flex items-center justify-between gap-1"><span>연도별 수동 입력</span><button type="button" data-open-ins="1" class="underline text-indigo-600 shrink-0">입력</button></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Maintenance Filter & Add Bar -->
+      <section class="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2" id="veh-filter-chips">
+          <button type="button" data-veh-filter="all" class="veh-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white">전체</button>
+          <button type="button" data-veh-filter="교환필요" class="veh-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">교환 · 교체 필요</button>
+          <button type="button" data-veh-filter="점검권장" class="veh-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">점검 권장</button>
+          <button type="button" data-veh-filter="양호" class="veh-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">양호</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="veh-source-badge" class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-500">동기화 대기</span>
+          <button id="btn-open-veh-add" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-semibold hover:bg-slate-800 transition">
+            <i data-lucide="plus" class="w-4 h-4"></i> 정비 항목 추가
+          </button>
+        </div>
+      </section>
+
+      <!-- Maintenance Cards -->
+      <section id="veh-items-list" class="space-y-5"></section>
+    </div>
+
+    <footer class="pt-2 pb-6 text-center text-xs text-slate-400 space-y-1">
+      <p>Google 캘린더 · 김씨네 가계부 · 정기결제 실시간 연동 (Asia/Seoul)</p>
+      <p id="footer-sync-time">마지막 동기화: -</p>
+    </footer>
+  </div>
+
+  <!-- Calendar Event Modal -->
+  <div id="event-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+        <h3 id="modal-title" class="text-lg font-bold">새 일정 추가</h3>
+        <button id="btn-close-modal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="event-form" class="p-6 space-y-4">
+        <input id="form-event-id" type="hidden" />
+        <input id="form-mode" type="hidden" value="create" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">캘린더</label>
+          <select id="form-calendar" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">제목 *</label>
+          <input id="form-title" type="text" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+        </div>
+        <label class="inline-flex items-center gap-2 text-sm font-medium text-slate-700">
+          <input id="form-allday" type="checkbox" class="w-4 h-4 rounded accent-indigo-600" /> 종일 일정
+        </label>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">시작일</label><input id="form-start-date" type="date" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+          <div id="wrap-start-time"><label class="block text-xs font-semibold text-slate-600 mb-1">시작 시각</label><input id="form-start-time" type="time" value="10:00" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">종료일</label><input id="form-end-date" type="date" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+          <div id="wrap-end-time"><label class="block text-xs font-semibold text-slate-600 mb-1">종료 시각</label><input id="form-end-time" type="time" value="11:00" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+        </div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1">장소</label><input id="form-location" type="text" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1">메모</label><textarea id="form-description" rows="2" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl"></textarea></div>
+        <div class="pt-3 flex items-center justify-between border-t border-slate-100">
+          <button id="btn-modal-delete" type="button" class="hidden px-3 py-2 rounded-xl text-sm font-semibold text-rose-600 bg-rose-50">삭제</button>
+          <div class="flex gap-2 ml-auto">
+            <button id="btn-cancel-modal" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100">취소</button>
+            <button id="btn-submit-modal" type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700">저장</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Recurring Payment Modal -->
+  <div id="rec-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+        <h3 id="rec-modal-title" class="text-lg font-bold">정기결제 추가</h3>
+        <button id="btn-close-rec-modal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="rec-form" class="p-6 space-y-3.5">
+        <input id="rec-id" type="hidden" />
+        <div class="grid grid-cols-2 gap-2">
+          <label class="cursor-pointer">
+            <input type="radio" name="rec-type-radio" value="expense" class="sr-only peer" checked />
+            <div class="text-center py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 peer-checked:bg-rose-600 peer-checked:text-white peer-checked:border-rose-600 transition">정기 지출 (-)</div>
+          </label>
+          <label class="cursor-pointer">
+            <input type="radio" name="rec-type-radio" value="income" class="sr-only peer" />
+            <div class="text-center py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition">정기 수입 (+)</div>
+          </label>
+        </div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1">항목명 *</label><input id="rec-name" type="text" required placeholder="예: 월세 수입, Netflix, 주담대" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">주기</label>
+            <select id="rec-cycle" class="w-full px-2.5 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50">
+              <option value="monthly">매월</option>
+              <option value="annual">매년</option>
+            </select>
+          </div>
+          <div id="wrap-rec-month" class="hidden"><label class="block text-xs font-semibold text-slate-600 mb-1">월</label><input id="rec-month" type="number" min="1" max="12" value="1" class="w-full px-2.5 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">결제일</label><input id="rec-day" type="number" min="1" max="31" value="1" required class="w-full px-2.5 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">금액 (원)</label><input id="rec-amount" type="number" min="0" value="0" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">카테고리</label>
+            <input id="rec-category" type="text" list="rec-cat-list" value="구독" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+            <datalist id="rec-cat-list">
+              <option value="임대수입"></option><option value="급여/기타수입"></option><option value="주거/대출"></option>
+              <option value="구독"></option><option value="통신"></option><option value="보험"></option>
+              <option value="자동차"></option><option value="기타"></option>
+            </datalist>
+          </div>
+        </div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1">메모</label><input id="rec-note" type="text" placeholder="예: 자동이체 계좌" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+        <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700"><input id="rec-active" type="checkbox" checked class="w-4 h-4 rounded accent-fuchsia-600" /> 활성 상태 (캘린더/합계 표시)</label>
+        <div class="pt-3 flex justify-end gap-2 border-t border-slate-100">
+          <button id="btn-cancel-rec-modal" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100">취소</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-fuchsia-600 hover:bg-fuchsia-700">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Budget Entry Modal -->
+  <div id="budget-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+        <h3 class="text-lg font-bold">김씨네 가계부 입력</h3>
+        <button id="btn-close-budget-modal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="budget-form" class="p-6 space-y-3.5">
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">날짜</label><input id="bud-date" type="date" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">구분</label>
+            <select id="bud-type" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50">
+              <option value="지출">지출</option>
+              <option value="수입">수입</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">계정(카테고리)</label>
+            <input id="bud-category" type="text" list="bud-cat-list" value="식대" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+            <datalist id="bud-cat-list">
+              <option value="식대"></option><option value="생필품"></option><option value="용돈"></option>
+              <option value="교통비"></option><option value="통신비"></option><option value="보험비"></option>
+              <option value="관리비"></option><option value="대출금"></option><option value="병원비"></option>
+              <option value="리원"></option><option value="차량유지비"></option><option value="여행비"></option>
+              <option value="경조사"></option><option value="급여"></option><option value="기타"></option>
+            </datalist>
+          </div>
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">금액 (원)</label><input id="bud-amount" type="number" min="1" required placeholder="12000" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+        </div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1">내용 *</label><input id="bud-content" type="text" required placeholder="예: GS더프레시 장보기" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1">비고</label><input id="bud-note" type="text" placeholder="예: 진현 / 지은" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+        <div class="pt-3 flex justify-end gap-2 border-t border-slate-100">
+          <button id="btn-cancel-budget-modal" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100">취소</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700">시트에 저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Vehicle Mileage Modal -->
+  <div id="veh-mileage-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-sm p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">현재 주행거리 수정</h3>
+        <button id="btn-close-mileage-modal" type="button" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="veh-mileage-form" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">주행거리 (km)</label>
+          <input id="veh-mileage-input" type="number" min="0" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+        </div>
+        <div class="flex justify-end gap-2">
+          <button id="btn-cancel-mileage-modal" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600">취소</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Vehicle Item Add/Edit Modal -->
+  <div id="veh-item-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+        <h3 id="veh-modal-title" class="text-base font-bold text-slate-900">정비 항목 추가</h3>
+        <button id="btn-close-veh-modal" type="button" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="veh-item-form" class="p-6 space-y-3">
+        <input id="veh-id" type="hidden" />
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1">항목명 *</label><input id="veh-name" type="text" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">카테고리</label>
+          <select id="veh-category" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50">
+            <option value="legal">법정 · 세금 · 보험</option>
+            <option value="tire">타이어 · 휠 · 하체</option>
+            <option value="fluid">오일 · 필터 · 냉각</option>
+            <option value="power">구동 · 전기 · 안전</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">상태</label>
+            <select id="veh-status" class="w-full px-2.5 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50">
+              <option value="교환필요">교환·교체 필요</option>
+              <option value="점검권장">점검 권장</option>
+              <option value="양호">양호</option>
+            </select>
+          </div>
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">최근 교환/점검일</label><input id="veh-last-date" type="text" placeholder="2026-02-10" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">최근 주행거리</label><input id="veh-last-mileage" type="text" placeholder="예: 62,016km" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">권장 주기</label><input id="veh-cycle" type="text" placeholder="10,000km / 12개월" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">다음 예정</label><input id="veh-next-due" type="text" placeholder="2027-02-10 전후" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">비용 (원, 선택)</label><input id="veh-cost" type="number" min="0" placeholder="예: 90000" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+        </div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1">메모</label><textarea id="veh-note" rows="2" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl"></textarea></div>
+        <div class="pt-3 flex justify-end gap-2 border-t border-slate-100">
+          <button id="btn-cancel-veh-modal" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 text-slate-600">취소</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-slate-900 text-white hover:bg-slate-800">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Complete Maintenance Cost Modal -->
+  <div id="veh-complete-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-sm p-6 space-y-4">
+      <h3 class="text-base font-bold text-slate-900">정비 완료 처리</h3>
+      <p id="veh-complete-name" class="text-xs text-slate-600 bg-slate-50 rounded-xl p-3 font-semibold"></p>
+      <form id="veh-complete-form" class="space-y-3">
+        <input id="veh-complete-id" type="hidden" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">정비 비용 (원, 선택 입력)</label>
+          <input id="veh-complete-cost" type="number" min="0" placeholder="비워두셔도 됩니다" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+        </div>
+        <p class="text-[11px] text-slate-400">오늘 날짜와 현재 주행거리로 상태가 <strong>양호</strong>로 변경됩니다.</p>
+        <div class="flex justify-end gap-2">
+          <button id="btn-cancel-complete" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600">취소</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 text-white">완료 처리</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Auto Insurance Yearly Manual Input Modal -->
+  <div id="ins-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-sm p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">연도별 자동차보험료 수동 입력</h3>
+        <button id="btn-close-ins-modal" type="button" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div id="ins-history-preview" class="text-xs text-slate-600 bg-slate-50 rounded-xl p-3 space-y-1"></div>
+      <form id="ins-form" class="space-y-3">
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">갱신 연도</label><input id="ins-year" type="number" min="2020" max="2040" value="2027" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">보험료 (원)</label><input id="ins-amount" type="number" min="0" placeholder="예: 350000" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+        </div>
+        <p class="text-[11px] text-slate-400">연도별로 변동되므로 미래 연도에 자동 이월되지 않습니다.</p>
+        <div class="flex justify-end gap-2">
+          <button id="btn-cancel-ins-modal" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600">취소</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const WEEKDAYS_KO = ['일', '월', '화', '수', '목', '금', '토'];
+    const WEEKDAYS_MON_FIRST = ['월', '화', '수', '목', '금', '토', '일'];
+    const CHART_COLORS = ['#4f46e5', '#10b981', '#f59e0b', '#06b6d4', '#f43f5e', '#8b5cf6', '#ec4899', '#64748b'];
+
+    function formatDateStr(dt) {
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    }
+    function parseDate(s) {
+      const [y, m, d] = s.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+    function getMonthMeta(y, m) {
+      return { key: `${y}-${String(m).padStart(2, '0')}`, year: y, month: m, label: `${y}년 ${m}월`, days: new Date(y, m, 0).getDate() };
+    }
+    function shiftMonth(y, m, delta) {
+      const d = new Date(y, m - 1 + delta, 1);
+      return getMonthMeta(d.getFullYear(), d.getMonth() + 1);
+    }
+    function formatKRW(n) { return '₩' + Math.round(n || 0).toLocaleString('ko-KR'); }
+    function escapeHtml(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    const nowDt = new Date();
+    const initM1 = getMonthMeta(nowDt.getFullYear(), nowDt.getMonth() + 1);
+    const initM2 = shiftMonth(initM1.year, initM1.month, 1);
+
+    const state = {
+      view: 'calendar',
+      todayStr: formatDateStr(nowDt),
+      months: [initM1, initM2],
+      currentMonthKey: initM1.key,
+      selectedDate: formatDateStr(nowDt),
+      calendars: [],
+      events: [],
+      activeCalendarIds: new Set(),
+      showRecurring: true,
+      recurringItems: [],
+      recurringSource: '',
+      budgetYearMonth: initM1.key,
+      budgetData: { incomeTotal: 0, expenseTotal: 0, netTotal: 0, categories: [], entries: [], connected: false },
+      vehicleMeta: { mileage: 0, mileageUpdatedAt: '', purchaseDate: '', insuranceMonth: 12, insuranceDay: 30, insuranceHistory: {} },
+      vehicleItems: [],
+      vehicleSource: '',
+      vehicleFilter: 'all',
+      searchQuery: '',
+      includePast: false,
+      syncedAt: ''
+    };
+
+    let weekdayChart = null;
+    let budgetCatChart = null;
+
+    function showToast(msg, type = 'info') {
+      const colors = { success: 'bg-emerald-600 text-white', error: 'bg-rose-600 text-white', info: 'bg-slate-900 text-white' };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-sm font-medium ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      document.getElementById('toast-container').appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s'; setTimeout(() => el.remove(), 260); }, 3200);
+    }
+
+    function setSyncing(on, text = '데이터를 동기화 중입니다...') {
+      document.getElementById('sync-banner').classList.toggle('hidden', !on);
+      document.getElementById('sync-banner-text').textContent = text;
+    }
+
+    function diffDays(target) {
+      return Math.round((parseDate(target) - parseDate(state.todayStr)) / 86400000);
+    }
+    function formatDDay(d) { return d === 0 ? 'D-Day' : d > 0 ? `D-${d}` : `D+${Math.abs(d)}`; }
+    function formatDateYMD(val) {
+      if (val === null || val === undefined || val === '') return '';
+      const s = String(val).trim();
+      if (!s) return '';
+      // JS Date.toString() 형태 ("Tue Feb 10 2026 00:00:00 GMT+0900 (한국 표준시)")
+      if (/^[A-Z][a-z]{2}\s+[A-Z][a-z]{2}\s+\d{2}\s+\d{4}/.test(s) || /^\d{4}-\d{2}-\d{2}T/.test(s)) {
+        const d = new Date(s);
+        if (!isNaN(d.getTime())) {
+          return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+      }
+      return s;
+    }
+    function formatShortDate(s) { const dt = parseDate(s); return `${dt.getMonth() + 1}/${dt.getDate()} (${WEEKDAYS_KO[dt.getDay()]})`; }
+    function formatFullDate(s) { const dt = parseDate(s); return `${dt.getFullYear()}년 ${dt.getMonth() + 1}월 ${dt.getDate()}일 (${WEEKDAYS_KO[dt.getDay()]})`; }
+
+    const DEFAULT_MORTGAGE_RULE = null;
+
+    function resolveRecurringForMonth(item, year, month) {
+      const rule = item.stepRule || (item.name === '주담대' ? DEFAULT_MORTGAGE_RULE : null);
+      if (rule) {
+        const monthsDiff = (year - rule.baseYear) * 12 + (month - rule.baseMonth);
+        const installment = rule.baseInstallment + monthsDiff;
+        if (installment >= 1 && installment <= rule.totalInstallments) {
+          const calcAmount = rule.baseAmount + monthsDiff * rule.stepPerMonth;
+          return {
+            ...item,
+            amount: calcAmount,
+            isStepUp: true,
+            installment,
+            totalInstallments: rule.totalInstallments,
+            installmentLabel: `${installment}/${rule.totalInstallments}회차`,
+            initialLoan: rule.initialLoan,
+            remainingBalance: rule.remainingBalance,
+            caveat: rule.caveat
+          };
+        }
+        return { ...item, amount: 0, isStepUp: true, outOfTerm: true, installmentLabel: '납부기간 외' };
+      }
+      if (item.isVariableAnnual || (item.name || '').indexOf('자동차보험') !== -1) {
+        const hist = item.yearlyAmounts || (state.vehicleMeta && state.vehicleMeta.insuranceHistory) || {};
+        const yrAmt = hist[String(year)];
+        const hasVal = typeof yrAmt === 'number' && yrAmt > 0;
+        return {
+          ...item,
+          amount: hasVal ? yrAmt : 0,
+          isVariableAnnual: true,
+          needsManualInput: !hasVal,
+          manualBadge: hasVal ? `${year}년 수동확정` : `${year}년 수동 입력 필요`,
+          yearlyAmounts: hist,
+          isStepUp: false
+        };
+      }
+      return { ...item, amount: Number(item.amount) || 0, isStepUp: false };
+    }
+
+    // Expand recurring rules into occurrences inside a given month
+    function getRecurringOccurrencesForMonth(year, month) {
+      const maxDay = new Date(year, month, 0).getDate();
+      const occ = [];
+      state.recurringItems.forEach((item) => {
+        if (item.active === false) return;
+        if (item.cycle === 'annual' && Number(item.month) !== month) return;
+        const resolved = resolveRecurringForMonth(item, year, month);
+        if (resolved.outOfTerm) return;
+        const clampedDay = Math.min(maxDay, Math.max(1, Number(item.day) || 1));
+        const ds = `${year}-${String(month).padStart(2, '0')}-${String(clampedDay).padStart(2, '0')}`;
+        occ.push({ ...resolved, occDate: ds });
+      });
+      return occ;
+    }
+
+    function getRecurringType(item) {
+      if (item.type === 'income' || item.type === '수입') return 'income';
+      if (item.type === 'expense' || item.type === '지출') return 'expense';
+      const n = String(item.name || '');
+      const c = String(item.category || '');
+      if (n.indexOf('[수입]') !== -1 || c === '임대수입' || c === '급여/기타수입') return 'income';
+      return 'expense';
+    }
+
+    function getMonthlyRecurringTotals(year, month) {
+      const y = year || state.months[0].year;
+      const m = month || state.months[0].month;
+      let income = 0, expense = 0;
+      state.recurringItems.forEach((item) => {
+        if (item.active === false) return;
+        const resolved = resolveRecurringForMonth(item, y, m);
+        if (resolved.isVariableAnnual) return; // 연도별 변동 항목(자동차보험)은 고정 월환산에서 분리
+        const rawAmt = Number(resolved.amount) || 0;
+        const monthlyAmt = item.cycle === 'annual' ? Math.round(rawAmt / 12) : rawAmt;
+        if (getRecurringType(item) === 'income') income += monthlyAmt;
+        else expense += monthlyAmt;
+      });
+      return { income, expense, net: income - expense };
+    }
+
+    function getMonthlyRecurringFixedCost(year, month) {
+      return getMonthlyRecurringTotals(year, month).expense;
+    }
+
+    function getCalendarById(id) {
+      return state.calendars.find((c) => c.id === id) || { id, name: '캘린더', color: '#4f46e5', isReadOnly: true };
+    }
+
+    // =========================================================================
+    // API Client (GitHub Pages -> Apps Script JSON API via fetch + localStorage)
+    // =========================================================================
+    const LS_URL_KEY = 'DASHBOARD_API_URL';
+    const LS_TOKEN_KEY = 'DASHBOARD_API_TOKEN';
+
+    function getApiConfig() {
+      return {
+        url: (localStorage.getItem(LS_URL_KEY) || '').trim(),
+        token: (localStorage.getItem(LS_TOKEN_KEY) || '').trim()
+      };
+    }
+
+    function openAuthModal(errMsg) {
+      const cfg = getApiConfig();
+      document.getElementById('auth-url').value = cfg.url;
+      document.getElementById('auth-token').value = cfg.token;
+      const errEl = document.getElementById('auth-error');
+      if (errMsg) {
+        errEl.textContent = errMsg;
+        errEl.classList.remove('hidden');
+      } else {
+        errEl.classList.add('hidden');
+      }
+      document.getElementById('auth-modal').classList.remove('hidden');
+    }
+
+    async function apiCall(action, payload) {
+      const cfg = getApiConfig();
+      if (!cfg.url || !cfg.token) {
+        openAuthModal('먼저 Apps Script 웹 앱 URL과 접속 비밀번호(토큰)를 입력해 주세요.');
+        throw new Error('연결 설정이 필요합니다.');
+      }
+      const bodyObj = Object.assign({ action: action, token: cfg.token }, payload || {});
+      const resp = await fetch(cfg.url, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(bodyObj)
+      });
+      if (!resp.ok) {
+        throw new Error('서버 응답 오류 (' + resp.status + ')');
+      }
+      const text = await resp.text();
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch (e) {
+        throw new Error('API 응답이 JSON 형식이 아닙니다. 배포 권한(모든 사용자) 및 URL(/exec)을 확인하세요.');
+      }
+      if (data && data.ok === false) {
+        if (data.code === 401 || String(data.error || '').includes('토큰')) {
+          openAuthModal(data.error || '인증 토큰이 일치하지 않습니다.');
+        }
+        throw new Error(data.error || '요청 처리 실패');
+      }
+      return data;
+    }
+
+    function fetchAll() {
+      const cfg = getApiConfig();
+      if (!cfg.url || !cfg.token) {
+        const badge = document.getElementById('sync-status-badge');
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200';
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>연결 필요`;
+        renderAll();
+        openAuthModal();
+        return;
+      }
+      const m1 = state.months[0], m2 = state.months[1];
+      setSyncing(true, '캘린더 · 정기결제 · 김씨네 가계부 동기화 중...');
+      apiCall('getDashboardBundle', {
+        startIso: `${m1.key}-01`,
+        endIso: `${m2.key}-${String(m2.days).padStart(2, '0')}`,
+        budgetYearMonth: state.budgetYearMonth
+      }).then((bundle) => {
+        setSyncing(false);
+        const calData = bundle.calendarData || {};
+        const had = state.calendars.length > 0;
+        state.calendars = calData.calendars || [];
+        if (!had) state.activeCalendarIds = new Set(state.calendars.map((c) => c.id));
+        state.events = calData.events || [];
+        state.syncedAt = bundle.syncedAt || '';
+
+        const recData = bundle.recurringData || {};
+        state.recurringItems = recData.items || [];
+        state.recurringSource = recData.source || '';
+
+        if (bundle.budgetData) state.budgetData = bundle.budgetData;
+        if (bundle.vehicleData) {
+          state.vehicleMeta = bundle.vehicleData.meta || state.vehicleMeta;
+          state.vehicleItems = bundle.vehicleData.items || [];
+          state.vehicleSource = bundle.vehicleData.source || '';
+        }
+
+        const badge = document.getElementById('sync-status-badge');
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-100';
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>실시간 연동됨`;
+        document.getElementById('footer-sync-time').textContent = `마지막 동기화: ${state.syncedAt} (KST)`;
+        renderAll();
+      }).catch((err) => {
+        setSyncing(false);
+        const badge = document.getElementById('sync-status-badge');
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200';
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>연결 오류`;
+        showToast(err.message || '동기화 실패', 'error');
+      });
+    }
+
+    function fetchBudgetOnly() {
+      const cfg = getApiConfig();
+      if (!cfg.url || !cfg.token) { renderFinance(); return; }
+      setSyncing(true, '김씨네 가계부 조회 중...');
+      apiCall('getBudgetData', { yearMonth: state.budgetYearMonth })
+        .then((data) => {
+          setSyncing(false);
+          state.budgetData = data;
+          renderFinance();
+        })
+        .catch((err) => {
+          setSyncing(false);
+          showToast(err.message || '가계부 조회 실패', 'error');
+        });
+    }
+
+    // =========================================================================
+    // Rendering
+    // =========================================================================
+    function renderCalendarView() {
+      const m1 = state.months[0], m2 = state.months[1];
+      document.getElementById('header-range-label').textContent = `(${m1.year}.${String(m1.month).padStart(2, '0')}~${m2.year}.${String(m2.month).padStart(2, '0')})`;
+
+      // Calendar Chips (순수 Google 캘린더만 표시)
+      const chipWrap = document.getElementById('calendar-chips');
+      const countMap = {};
+      state.events.forEach((e) => { countMap[e.calendarId] = (countMap[e.calendarId] || 0) + 1; });
+      chipWrap.innerHTML = state.calendars.map((c) => {
+        const active = state.activeCalendarIds.has(c.id);
+        return `<button type="button" data-cal-id="${escapeHtml(c.id)}" class="chip-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border bg-white border-slate-200 text-slate-700 ${active ? 'is-active' : ''}">
+          <span class="w-2 h-2 rounded-full" style="background-color:${escapeHtml(c.color)}"></span>${escapeHtml(c.name)} <span class="text-slate-400">${countMap[c.id] || 0}</span>
+        </button>`;
+      }).join('');
+      chipWrap.querySelectorAll('[data-cal-id]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const id = b.dataset.calId;
+          if (state.activeCalendarIds.has(id)) state.activeCalendarIds.delete(id); else state.activeCalendarIds.add(id);
+          renderCalendarView();
+        });
+      });
+
+      const q = state.searchQuery.trim().toLowerCase();
+      const filteredEvents = state.events.filter((e) => {
+        if (!state.activeCalendarIds.has(e.calendarId)) return false;
+        if (!q) return true;
+        return (e.title || '').toLowerCase().includes(q) || (e.location || '').toLowerCase().includes(q) || (e.calendarName || '').toLowerCase().includes(q);
+      });
+
+      // KPIs (순수 캘린더 일정 기준)
+      const upcoming = filteredEvents.filter((e) => !e.isReadOnly && e.startDate > state.todayStr);
+      const jumpBtn = document.getElementById('btn-jump-next');
+      if (upcoming.length) {
+        document.getElementById('kpi-dday-badge').textContent = formatDDay(diffDays(upcoming[0].startDate));
+        document.getElementById('kpi-dday-title').textContent = upcoming[0].title;
+        document.getElementById('kpi-dday-sub').textContent = upcoming[1] ? `다음: ${upcoming[1].title.slice(0, 12)} (${formatDDay(diffDays(upcoming[1].startDate))})` : formatShortDate(upcoming[0].startDate);
+        jumpBtn.classList.remove('hidden');
+        jumpBtn.onclick = () => jumpToDate(upcoming[0].startDate);
+      } else {
+        document.getElementById('kpi-dday-badge').textContent = '-';
+        document.getElementById('kpi-dday-title').textContent = '예정 일정 없음';
+        document.getElementById('kpi-dday-sub').textContent = '새 일정을 추가해 보세요';
+        jumpBtn.classList.add('hidden');
+      }
+
+      const dayCounts = {};
+      filteredEvents.forEach((e) => {
+        dayCounts[e.startDate] = (dayCounts[e.startDate] || 0) + 1;
+      });
+      const busiest = Object.entries(dayCounts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
+      if (busiest) {
+        document.getElementById('kpi-busy-day').textContent = `${formatShortDate(busiest[0])} (${busiest[1]}건)`;
+        document.getElementById('kpi-busy-sub').textContent = `총 ${filteredEvents.length}건`;
+      } else {
+        document.getElementById('kpi-busy-day').textContent = '일정 없음';
+        document.getElementById('kpi-busy-sub').textContent = '총 0건';
+      }
+
+      state.months.forEach((m, idx) => {
+        const list = filteredEvents.filter((e) => e.startDate.startsWith(m.key) || e.endDate.startsWith(m.key));
+        const p = idx === 0 ? 'm1' : 'm2';
+        document.getElementById(`kpi-${p}-label`).textContent = `${m.label} 일정`;
+        document.getElementById(`kpi-${p}-total`).textContent = list.length;
+        document.getElementById(`kpi-${p}-breakdown`).textContent = `내 일정 ${list.filter((e) => !e.isReadOnly).length}건 · 읽기전용 ${list.filter((e) => e.isReadOnly).length}건`;
+      });
+
+      // Calendar Grid (순수 Google 캘린더 일정만)
+      const curM = state.months.find((m) => m.key === state.currentMonthKey) || m1;
+      document.getElementById('calendar-month-title').textContent = curM.label;
+      const curMEvents = filteredEvents.filter((e) => e.startDate.startsWith(curM.key) || e.endDate.startsWith(curM.key));
+      document.getElementById('calendar-month-badge').textContent = `일정 ${curMEvents.length}건`;
+      document.getElementById('btn-prev-month').disabled = state.currentMonthKey === m1.key;
+      document.getElementById('btn-next-month').disabled = state.currentMonthKey === m2.key;
+
+      const firstDow = new Date(curM.year, curM.month - 1, 1).getDay();
+      const cells = [];
+      for (let i = 0; i < firstDow; i++) cells.push(`<div class="is-empty min-h-[72px] sm:min-h-[88px] rounded-xl bg-slate-50/50"></div>`);
+      for (let d = 1; d <= curM.days; d++) {
+        const ds = `${curM.key}-${String(d).padStart(2, '0')}`;
+        const dow = (firstDow + d - 1) % 7;
+        const dEvents = filteredEvents.filter((e) => e.startDate <= ds && ds <= e.endDate);
+        const isToday = ds === state.todayStr;
+        const isSel = ds === state.selectedDate;
+        const numColor = dow === 0 ? 'text-rose-600' : dow === 6 ? 'text-blue-600' : 'text-slate-700';
+
+        const evBadges = dEvents.slice(0, 3).map((e) => {
+          const c = getCalendarById(e.calendarId);
+          return `<div class="hidden sm:flex items-center gap-1 px-1 py-0.5 rounded text-[10px] font-medium truncate border" style="background:${escapeHtml(c.color)}18;border-color:${escapeHtml(c.color)}44"><span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${escapeHtml(c.color)}"></span><span class="truncate">${escapeHtml(e.title)}</span></div>`;
+        }).join('');
+        const mobileDots = `<div class="flex sm:hidden flex-wrap gap-0.5 justify-center mt-1">${dEvents.slice(0, 4).map((e) => `<span class="w-1.5 h-1.5 rounded-full" style="background:${escapeHtml(getCalendarById(e.calendarId).color)}"></span>`).join('')}</div>`;
+
+        cells.push(`<button type="button" data-date="${ds}" class="calendar-cell min-h-[72px] sm:min-h-[88px] rounded-xl p-1.5 border text-left flex flex-col gap-0.5 ${isSel ? 'is-selected' : isToday ? 'border-indigo-300 bg-indigo-50/30' : 'border-slate-200/70 bg-white'}">
+          <span class="inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-semibold ${isToday ? 'bg-indigo-600 text-white' : numColor}">${d}</span>
+          <div class="w-full space-y-0.5 overflow-hidden">${evBadges}${mobileDots}</div>
+        </button>`);
+      }
+      const grid = document.getElementById('calendar-grid');
+      grid.innerHTML = cells.join('');
+      grid.querySelectorAll('[data-date]').forEach((b) => {
+        b.addEventListener('click', () => { state.selectedDate = b.dataset.date; renderCalendarView(); });
+      });
+
+      // Selected Date Detail (순수 Google 캘린더 일정만)
+      const ds = state.selectedDate;
+      const dEvents = filteredEvents.filter((e) => e.startDate <= ds && ds <= e.endDate);
+      document.getElementById('detail-date-title').textContent = formatFullDate(ds);
+      document.getElementById('detail-date-subtitle').textContent = `일정 ${dEvents.length}건`;
+
+      const detailEl = document.getElementById('detail-events-list');
+      if (!dEvents.length) {
+        detailEl.innerHTML = `<div class="py-10 text-center text-xs text-slate-400 bg-slate-50 border border-dashed border-slate-200 rounded-xl">등록된 일정이 없습니다.</div>`;
+      } else {
+        detailEl.innerHTML = dEvents.map((ev) => {
+          const cal = getCalendarById(ev.calendarId);
+          return `<div class="rounded-xl border border-slate-200 bg-slate-50/60 p-3 space-y-1.5">
+            <div class="flex items-center justify-between text-[11px]"><span class="font-semibold" style="color:${escapeHtml(cal.color)}">${escapeHtml(ev.calendarName)}</span>${ev.isReadOnly ? '<span class="text-slate-400">읽기 전용</span>' : ''}</div>
+            <p class="text-sm font-bold text-slate-900">${escapeHtml(ev.title)}</p>
+            <p class="text-xs text-slate-500">${ev.isAllDay ? '종일' : `${ev.startTime}~${ev.endTime}`}${ev.location ? ' · ' + escapeHtml(ev.location) : ''}</p>
+            ${ev.isReadOnly ? '' : `<div class="flex justify-end gap-1.5 pt-1">
+              <button type="button" data-edit="${escapeHtml(ev.id)}" data-cal="${escapeHtml(ev.calendarId)}" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white border border-slate-200">수정</button>
+              <button type="button" data-del="${escapeHtml(ev.id)}" data-cal="${escapeHtml(ev.calendarId)}" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-rose-50 text-rose-600">삭제</button>
+            </div>`}
+          </div>`;
+        }).join('');
+        detailEl.querySelectorAll('[data-edit]').forEach((b) => b.addEventListener('click', () => {
+          const ev = state.events.find((e) => e.id === b.dataset.edit && e.calendarId === b.dataset.cal);
+          if (ev) openEventModal(ev);
+        }));
+        detailEl.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => {
+          const ev = state.events.find((e) => e.id === b.dataset.del && e.calendarId === b.dataset.cal);
+          if (ev) {
+            setSyncing(true, '일정 삭제 중...');
+            apiCall('deleteEvent', { calendarId: ev.calendarId, eventId: ev.id })
+              .then(() => { setSyncing(false); showToast('일정이 삭제되었습니다.', 'success'); fetchAll(); })
+              .catch((e) => { setSyncing(false); showToast(e.message, 'error'); });
+          }
+        }));
+      }
+
+      // Pure Calendar Timeline
+      const combined = filteredEvents
+        .map((e) => ({ date: e.startDate, title: e.title, sub: e.calendarName, color: getCalendarById(e.calendarId).color, time: e.isAllDay ? '종일' : `${e.startTime}~${e.endTime}` }))
+        .filter((x) => state.includePast || x.date >= state.todayStr)
+        .sort((a, b) => a.date.localeCompare(b.date));
+
+      document.getElementById('timeline-count-badge').textContent = `${combined.length}건`;
+      document.getElementById('timeline-list').innerHTML = combined.length
+        ? combined.map((x) => `<div data-jump="${x.date}" class="flex items-center gap-3 p-3.5 rounded-xl border border-slate-200 bg-white hover:border-slate-300 cursor-pointer">
+            <div class="w-20 shrink-0"><div class="text-xs font-bold text-slate-700">${formatShortDate(x.date)}</div><div class="text-[10px] font-semibold text-indigo-600">${formatDDay(diffDays(x.date))}</div></div>
+            <div class="w-1 h-9 rounded-full shrink-0" style="background:${escapeHtml(x.color)}"></div>
+            <div class="min-w-0 flex-1"><p class="text-sm font-bold text-slate-900 truncate">${escapeHtml(x.title)}</p><p class="text-xs text-slate-500 truncate">${escapeHtml(x.sub)} · ${escapeHtml(x.time)}</p></div>
+          </div>`).join('')
+        : `<div class="py-10 text-center text-xs text-slate-400 bg-slate-50 border border-dashed border-slate-200 rounded-xl">표시할 일정이 없습니다.</div>`;
+      document.getElementById('timeline-list').querySelectorAll('[data-jump]').forEach((el) => el.addEventListener('click', () => jumpToDate(el.dataset.jump)));
+
+      // Weekday Chart
+      const wd = [0, 0, 0, 0, 0, 0, 0];
+      filteredEvents.forEach((e) => {
+        const d = parseDate(e.startDate).getDay();
+        wd[d === 0 ? 6 : d - 1]++;
+      });
+      if (weekdayChart) weekdayChart.destroy();
+      weekdayChart = new Chart(document.getElementById('chart-weekday'), {
+        type: 'bar',
+        data: { labels: WEEKDAYS_MON_FIRST, datasets: [{ data: wd, backgroundColor: wd.map((_, i) => i === 5 ? '#3b82f6' : i === 6 ? '#f43f5e' : '#6366f1'), borderRadius: 6 }] },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { stepSize: 1, precision: 0 } }, x: { grid: { display: false } } }, plugins: { legend: { display: false } } }
+      });
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderFinance() {
+      const [y, m] = state.budgetYearMonth.split('-').map(Number);
+      document.getElementById('budget-month-label').textContent = `${y}년 ${m}월`;
+
+      const b = state.budgetData || {};
+      const warnBox = document.getElementById('budget-warning-box');
+      if (b.error || b.message) {
+        warnBox.classList.remove('hidden');
+        warnBox.textContent = b.error || b.message;
+      } else {
+        warnBox.classList.add('hidden');
+      }
+
+      const buildDeltaBadge = (label, curVal, comp, key, lowerIsBetter) => {
+        if (!comp || !comp.hasData) {
+          return `<div class="flex items-center justify-between text-[11px] px-2 py-0.5 rounded-md bg-slate-50 text-slate-400"><span>${label}</span><span>데이터 없음</span></div>`;
+        }
+        const prevVal = Number(comp[key] || 0);
+        const diff = curVal - prevVal;
+        const absDiff = Math.abs(diff);
+        const diffStr = `${diff >= 0 ? '+' : '-'}${formatKRW(absDiff)}`;
+        if (diff === 0) {
+          return `<div class="flex items-center justify-between text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-600"><span>${label}</span><span>변동 없음 (₩0)</span></div>`;
+        }
+        const isGood = lowerIsBetter ? diff < 0 : diff > 0;
+        const arrow = diff > 0 ? '▲' : '▼';
+        const pctStr = prevVal !== 0 ? `${Math.abs((diff / Math.abs(prevVal)) * 100).toFixed(1)}% ` : '';
+        const cls = isGood ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700';
+        return `<div class="flex items-center justify-between gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-md ${cls}" title="${escapeHtml(comp.yearMonth || '')}: ${formatKRW(prevVal)}"><span>${label}</span><span class="truncate">${arrow} ${pctStr}(${diffStr})</span></div>`;
+      };
+
+      const curIncome = Number(b.incomeTotal || 0);
+      const curExpense = Number(b.expenseTotal || 0);
+      const net = Number(b.netTotal || 0);
+      document.getElementById('fin-income').textContent = formatKRW(curIncome);
+      document.getElementById('fin-expense').textContent = formatKRW(curExpense);
+      const netEl = document.getElementById('fin-net');
+      netEl.textContent = (net >= 0 ? '' : '-') + formatKRW(Math.abs(net));
+      netEl.className = `mt-2 text-2xl font-bold ${net >= 0 ? 'text-slate-900' : 'text-rose-600'}`;
+
+      document.getElementById('fin-income-deltas').innerHTML =
+        buildDeltaBadge('MoM', curIncome, b.mom, 'incomeTotal', false) +
+        buildDeltaBadge('YoY', curIncome, b.yoy, 'incomeTotal', false);
+      document.getElementById('fin-expense-deltas').innerHTML =
+        buildDeltaBadge('MoM', curExpense, b.mom, 'expenseTotal', true) +
+        buildDeltaBadge('YoY', curExpense, b.yoy, 'expenseTotal', true);
+      document.getElementById('fin-net-deltas').innerHTML =
+        buildDeltaBadge('MoM', net, b.mom, 'netTotal', false) +
+        buildDeltaBadge('YoY', net, b.yoy, 'netTotal', false);
+
+      const recTotals = getMonthlyRecurringTotals(y, m);
+      document.getElementById('fin-rec-monthly').textContent = formatKRW(recTotals.expense);
+      document.getElementById('fin-rec-income').textContent = `+${formatKRW(recTotals.income)}`;
+      document.getElementById('fin-rec-expense').textContent = `-${formatKRW(recTotals.expense)}`;
+      const rNetEl = document.getElementById('fin-rec-net');
+      rNetEl.textContent = (recTotals.net >= 0 ? '+' : '-') + formatKRW(Math.abs(recTotals.net));
+      rNetEl.className = `mt-1 text-xl font-bold ${recTotals.net >= 0 ? 'text-emerald-700' : 'text-rose-700'}`;
+      const hist = (state.vehicleMeta && state.vehicleMeta.insuranceHistory) || {};
+      const yrIns = hist[String(y)];
+      const prevYrIns = hist[String(y - 1)];
+      const insTxt = yrIns > 0 ? `+ ${y}년 자동차보험 ${formatKRW(yrIns)} (별도·연납)` : `+ ${y}년 자동차보험 수동 입력 필요`;
+      document.getElementById('fin-rec-note').textContent = `${y}.${String(m).padStart(2,'0')} 고정 · ${insTxt}`;
+      const recInsYoY = (yrIns > 0 && prevYrIns > 0)
+        ? ` · 보험 YoY ${(((yrIns - prevYrIns) / prevYrIns) * 100).toFixed(1)}% (${formatKRW(prevYrIns)}→${formatKRW(yrIns)})`
+        : '';
+      document.getElementById('fin-rec-delta').textContent = `주담대 체증식 MoM +₩1,522 · YoY +₩18,264${recInsYoY}`;
+
+      // Budget Category Donut
+      const cats = b.categories || [];
+      const canvas = document.getElementById('chart-budget-cat');
+      const empty = document.getElementById('chart-budget-empty');
+      if (!cats.length) {
+        canvas.parentElement.classList.add('hidden');
+        empty.classList.remove('hidden');
+      } else {
+        canvas.parentElement.classList.remove('hidden');
+        empty.classList.add('hidden');
+        if (budgetCatChart) budgetCatChart.destroy();
+        budgetCatChart = new Chart(canvas, {
+          type: 'doughnut',
+          data: { labels: cats.slice(0, 8).map((c) => c.name), datasets: [{ data: cats.slice(0, 8).map((c) => c.amount), backgroundColor: CHART_COLORS, borderWidth: 2, borderColor: '#fff' }] },
+          options: { responsive: true, maintainAspectRatio: false, cutout: '60%', plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } } }
+        });
+      }
+
+      // Entries
+      const entries = b.entries || [];
+      document.getElementById('budget-entries-count').textContent = `${entries.length}건`;
+      document.getElementById('budget-entries-list').innerHTML = entries.length
+        ? entries.slice(0, 60).map((e) => `<div class="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-100 bg-slate-50/70">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500"><span>${escapeHtml(formatDateYMD(e.date))}</span><span class="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-semibold">${escapeHtml(e.category)}</span>${e.signFixed ? `<span title="시트 C열은 '수입'이나 금액이 음수(-)로 되어 있어 지출로 자동 보정됨" class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 font-semibold">지출 보정</span>` : ''}${e.note ? `<span>${escapeHtml(e.note)}</span>` : ''}</div>
+              <p class="text-sm font-semibold text-slate-900 truncate mt-0.5">${escapeHtml(e.content)}</p>
+            </div>
+            <span class="text-sm font-bold shrink-0 ${e.type === '수입' ? 'text-emerald-600' : 'text-rose-600'}">${e.type === '수입' ? '+' : '-'}${formatKRW(e.amount)}</span>
+          </div>`).join('')
+        : `<div class="py-10 text-center text-xs text-slate-400 bg-slate-50 border border-dashed border-slate-200 rounded-xl">선택 월의 가계부 내역이 없습니다.</div>`;
+
+      // Recurring List
+      document.getElementById('rec-source-badge').textContent = state.recurringSource === 'sheet' ? '시트 연동됨 (정기결제 탭)' : state.recurringSource === 'properties' ? '임시 저장소 사용 중' : '동기화 대기 중';
+      const recEl = document.getElementById('recurring-list');
+      recEl.innerHTML = state.recurringItems.map((raw) => {
+        const r = resolveRecurringForMonth(raw, y, m);
+        const cycleLabel = r.cycle === 'annual' ? `매년 ${r.month}월 ${r.day}일` : `매월 ${r.day}일`;
+        const isInc = getRecurringType(r) === 'income';
+        const isMissing = Number(r.amount) === 0 && !r.outOfTerm;
+        return `<div class="rounded-xl border ${isInc ? 'border-emerald-200 bg-emerald-50/40' : (isMissing ? 'border-amber-200 bg-amber-50/40' : r.isStepUp ? 'border-indigo-200 bg-indigo-50/30' : 'border-slate-200 bg-white')} p-4 flex items-center justify-between gap-3 ${r.active === false ? 'opacity-50' : ''}">
+          <div class="min-w-0 space-y-1">
+            <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+              <span class="px-2 py-0.5 rounded-full font-bold ${isInc ? 'bg-emerald-600 text-white' : 'bg-rose-100 text-rose-700'}">${isInc ? '수입 +' : '지출 -'}</span>
+              <span class="px-2 py-0.5 rounded-full bg-fuchsia-50 text-fuchsia-700 font-semibold">${cycleLabel}</span>
+              <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium">${escapeHtml(r.category)}</span>
+              ${r.installmentLabel ? `<span class="px-2 py-0.5 rounded-full bg-indigo-600 text-white font-semibold">${escapeHtml(r.installmentLabel)}</span>` : ''}
+            </div>
+            <p class="text-sm font-bold text-slate-900 truncate">${escapeHtml(r.name)}</p>
+            <p class="text-xs font-bold ${isInc ? 'text-emerald-700' : (isMissing ? 'text-amber-700' : 'text-slate-700')}">${isInc && r.amount > 0 ? '+' : (!isInc && !isMissing && !r.isVariableAnnual ? '-' : '')}${
+              r.isVariableAnnual
+                ? (r.needsManualInput
+                    ? `${y}년 금액 수동 입력 필요 (자동 이월 안 함)`
+                    : `${y}년 ${formatKRW(r.amount)} (연납 · 월고정비 별도)`)
+                : (isMissing ? '금액 입력 필요' : formatKRW(r.amount) + (r.cycle === 'annual' ? ` (월 환산 ${formatKRW(Math.round(r.amount / 12))})` : ''))
+            }</p>
+            ${r.isVariableAnnual ? `<p class="text-[10px] text-slate-500">2025년 657,720원 → 2026년 348,080원 (-309,640원) · <button type="button" data-open-ins="1" class="underline text-indigo-600 font-semibold">연도별 금액 입력</button></p>` : ''}
+            ${r.isStepUp ? `<p class="text-[11px] text-slate-500">최초 ${formatKRW(r.initialLoan)} / 잔액 ${formatKRW(r.remainingBalance)} · 월 +1,522원 체증식</p><p class="text-[10px] text-slate-400">${escapeHtml(r.caveat)}</p>` : ''}
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" data-rec-edit="${escapeHtml(r.id)}" class="p-2 rounded-lg border border-slate-200 text-slate-600 hover:text-indigo-600 hover:bg-slate-50"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+            <button type="button" data-rec-del="${escapeHtml(r.id)}" class="p-2 rounded-lg border border-rose-200 text-rose-600 bg-rose-50 hover:bg-rose-100"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+          </div>
+        </div>`;
+      }).join('');
+
+      recEl.querySelectorAll('[data-rec-edit]').forEach((btn) => btn.addEventListener('click', () => {
+        const item = state.recurringItems.find((x) => x.id === btn.dataset.recEdit);
+        if (item) openRecModal(item);
+      }));
+      recEl.querySelectorAll('[data-rec-del]').forEach((btn) => btn.addEventListener('click', () => {
+        setSyncing(true, '정기결제 삭제 중...');
+        apiCall('deleteRecurringPayment', { id: btn.dataset.recDel })
+          .then((res) => { setSyncing(false); showToast(res.message, 'success'); fetchAll(); })
+          .catch((e) => { setSyncing(false); showToast(e.message, 'error'); });
+      }));
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+
+    function getNextInsuranceDateStr() {
+      const m = Number(state.vehicleMeta.insuranceMonth) || 12;
+      const d = Number(state.vehicleMeta.insuranceDay) || 30;
+      const today = parseDate(state.todayStr);
+      let candidate = new Date(today.getFullYear(), m - 1, d);
+      if (candidate < today) candidate = new Date(today.getFullYear() + 1, m - 1, d);
+      return formatDateStr(candidate);
+    }
+
+    function renderVehicle() {
+      const meta = state.vehicleMeta || {};
+      const items = state.vehicleItems || [];
+      document.getElementById('veh-kpi-mileage').textContent = `${Number(meta.mileage || 0).toLocaleString('ko-KR')} km`;
+      document.getElementById('veh-kpi-mileage-date').textContent = `중고 구매일 ${meta.purchaseDate || '2025-12-30'} · ${formatDateYMD(meta.mileageUpdatedAt || '2026-12-30')} 기준`;
+
+      if (meta.model) {
+        const mEl = document.getElementById('veh-model-name');
+        if (mEl) mEl.textContent = meta.model.replace(/\s*\([^)]*\)$/, '');
+      }
+      const inspStart = meta.inspectionStart || '2027-04-29';
+      const inspEnd = meta.inspectionEnd || '2027-08-28';
+      const inspEl = document.getElementById('veh-insp-dday');
+      if (inspEl) {
+        inspEl.textContent = `${inspStart} (${formatDDay(diffDays(inspStart))}) ~ ${inspEnd} (${formatDDay(diffDays(inspEnd))})`;
+      }
+      const taxEl = document.getElementById('veh-autotax-badge');
+      if (taxEl) {
+        const curM = new Date().getMonth() + 1;
+        const showTax = (curM === 12 || curM === 1 || curM === 2);
+        taxEl.classList.toggle('hidden', !showTax);
+      }
+
+      const urgentItems = items.filter((x) => x.status === '교환필요');
+      const urgentCnt = urgentItems.length;
+      const checkCnt = items.filter((x) => x.status === '점검권장').length;
+      document.getElementById('veh-kpi-urgent').textContent = urgentCnt;
+      document.getElementById('veh-kpi-check').textContent = checkCnt;
+      const uNoteEl = document.getElementById('veh-kpi-urgent-note');
+      if (uNoteEl) {
+        uNoteEl.textContent = urgentCnt > 0 ? `우선 확인: ${urgentItems[0].name}` : '긴급 교체 항목 없음 (타이어 양호)';
+      }
+
+      const insDate = getNextInsuranceDateStr();
+      const insDiff = diffDays(insDate);
+      document.getElementById('veh-kpi-ins-dday').textContent = formatDDay(insDiff);
+      document.getElementById('veh-kpi-ins-date').textContent = `다음 갱신: ${insDate} (매년 ${meta.insuranceMonth || 12}/${meta.insuranceDay || 30})`;
+      document.getElementById('veh-source-badge').textContent = state.vehicleSource === 'sheet' ? '시트 연동됨 (차량관리 탭)' : state.vehicleSource === 'properties' ? '임시 저장소' : '동기화 대기';
+
+      document.querySelectorAll('.veh-chip').forEach((b) => {
+        const f = b.dataset.vehFilter;
+        const active = f === state.vehicleFilter;
+        if (active) {
+          b.className = 'veh-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white border border-slate-900';
+        } else {
+          const styleMap = {
+            all: 'bg-white text-slate-600 border-slate-200',
+            '교환필요': 'bg-rose-50 text-rose-700 border-rose-200',
+            '점검권장': 'bg-amber-50 text-amber-700 border-amber-200',
+            '양호': 'bg-emerald-50 text-emerald-700 border-emerald-200'
+          };
+          b.className = `veh-chip px-3 py-1.5 rounded-full text-xs font-semibold border ${styleMap[f] || styleMap.all}`;
+        }
+      });
+
+      const filtered = state.vehicleFilter === 'all' ? items : items.filter((x) => x.status === state.vehicleFilter);
+      const listEl = document.getElementById('veh-items-list');
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="col-span-full py-10 text-center text-xs text-slate-400 bg-white border border-dashed border-slate-200 rounded-2xl">해당 상태의 정비 항목이 없습니다.</div>`;
+        return;
+      }
+
+      const badgeMap = {
+        '교환필요': { text: '교환·교체 필요', cls: 'bg-rose-600 text-white' },
+        '점검권장': { text: '점검 권장', cls: 'bg-amber-500 text-white' },
+        '양호': { text: '양호', cls: 'bg-emerald-600 text-white' }
+      };
+      const borderMap = {
+        '교환필요': 'border-rose-200',
+        '점검권장': 'border-amber-200',
+        '양호': 'border-slate-200/80'
+      };
+
+      const VEH_CATEGORIES = [
+        { key: 'legal', title: '법정 · 세금 · 보험', icon: 'file-check-2', iconCls: 'bg-indigo-50 text-indigo-700' },
+        { key: 'tire', title: '타이어 · 휠 · 하체', icon: 'disc', iconCls: 'bg-emerald-50 text-emerald-700' },
+        { key: 'fluid', title: '오일 · 필터 · 냉각', icon: 'droplets', iconCls: 'bg-sky-50 text-sky-700' },
+        { key: 'power', title: '구동 · 전기 · 안전', icon: 'zap', iconCls: 'bg-amber-50 text-amber-700' }
+      ];
+
+      const classifyVehCategory = (item) => {
+        if (item.category) {
+          const matched = VEH_CATEGORIES.find((c) => c.key === item.category || c.title === item.category);
+          if (matched) return matched.key;
+        }
+        const n = String(item.name || '');
+        if (/법정|검사|자동차세|보험|세금/.test(n)) return 'legal';
+        if (/타이어|휠|얼라인먼트|밸런스|로테이션|위치\s*교환/.test(n)) return 'tire';
+        if (/엔진오일|에어컨|캐빈|브레이크오일|미션오일|냉각수|부동액|오일|필터/.test(n)) return 'fluid';
+        return 'power';
+      };
+
+      const renderItemCard = (item) => {
+        const b = badgeMap[item.status] || badgeMap['점검권장'];
+        const lastKm = Number(String(item.lastMileage || '').replace(/[^0-9]/g, ''));
+        return `<div class="bg-slate-50/70 rounded-xl border ${borderMap[item.status] || 'border-slate-200/80'} p-4 flex flex-col justify-between gap-3">
+          <div class="space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${b.cls}">${b.text}</span>
+              ${item.cost ? `<span class="text-xs font-semibold text-slate-600">${formatKRW(item.cost)}</span>` : ''}
+            </div>
+            <h4 class="text-sm font-bold text-slate-900">${escapeHtml(item.name)}</h4>
+            <div class="grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-slate-600">
+              <div><span class="text-slate-400">최근:</span> ${escapeHtml(formatDateYMD(item.lastDate) || '-')}${lastKm > 0 ? ` (${lastKm.toLocaleString('ko-KR')}km)` : ''}${(Number(meta.mileage || 0) > 0 && lastKm > 0 && Number(meta.mileage || 0) >= lastKm) ? ` <span class="text-emerald-700 font-semibold">(+${(Number(meta.mileage || 0) - lastKm).toLocaleString('ko-KR')}km)</span>` : ''}</div>
+              <div><span class="text-slate-400">주기:</span> ${escapeHtml(item.cycle || '-')}</div>
+              <div class="col-span-2"><span class="text-slate-400">다음 예정:</span> <strong class="text-slate-800">${escapeHtml(item.nextDue || '-')}</strong></div>
+            </div>
+            ${item.note ? `<p class="text-[11px] text-slate-600 bg-white border border-slate-100 rounded-lg px-2.5 py-1.5">${escapeHtml(item.note)}</p>` : ''}
+          </div>
+          <div class="pt-2 border-t border-slate-200/70 flex items-center justify-between gap-2">
+            <button type="button" data-veh-done="${escapeHtml(item.id)}" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/60">
+              <i data-lucide="check" class="w-3.5 h-3.5"></i> 정비 완료
+            </button>
+            <div class="flex items-center gap-1">
+              <button type="button" data-veh-edit="${escapeHtml(item.id)}" class="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-indigo-600"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+              <button type="button" data-veh-del="${escapeHtml(item.id)}" class="p-1.5 rounded-lg border border-rose-200 text-rose-600 bg-rose-50 hover:bg-rose-100"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+            </div>
+          </div>
+        </div>`;
+      };
+
+      const hist = (state.vehicleMeta && state.vehicleMeta.insuranceHistory) || {};
+      const insYears = ['2025', '2026', '2027'].map((yr) => {
+        const amt = Number(hist[yr] || 0);
+        return amt > 0 ? `<span class="font-semibold text-slate-800">${yr}년 ${formatKRW(amt)}</span>` : `<span class="font-semibold text-amber-700">${yr}년 수동 입력 필요</span>`;
+      }).join(' · ');
+
+      const sectionsHtml = VEH_CATEGORIES.map((cat) => {
+        const catItems = filtered.filter((x) => classifyVehCategory(x) === cat.key);
+        if (!catItems.length) return '';
+
+        const uCnt = catItems.filter((x) => x.status === '교환필요').length;
+        const cCnt = catItems.filter((x) => x.status === '점검권장').length;
+        const summaryBadge = uCnt > 0
+          ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">교환 ${uCnt}건</span>`
+          : cCnt > 0
+            ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">점검 ${cCnt}건</span>`
+            : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">모두 양호</span>`;
+
+        const insStrip = cat.key === 'legal'
+          ? `<div class="rounded-xl border border-indigo-100 bg-indigo-50/50 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex flex-wrap items-center gap-2 text-slate-600">
+                <span class="font-bold text-indigo-800">자동차보험 연도별 기록:</span>
+                <span>${insYears}</span>
+              </div>
+              <button type="button" data-open-ins="1" class="px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-indigo-700 text-[11px] font-semibold hover:bg-indigo-50 shrink-0">연도별 금액 입력</button>
+            </div>`
+          : '';
+
+        const wheelStrip = cat.key === 'tire'
+          ? `<div class="rounded-xl border border-slate-200/80 bg-slate-50 px-3.5 py-2 text-[11px] text-slate-600">
+              <strong class="text-slate-700">참고:</strong> 타이어 규격·휠 진단 메모는 차량관리 시트에서 관리됩니다.
+            </div>`
+          : '';
+
+        return `<div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm space-y-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg flex items-center justify-center ${cat.iconCls}"><i data-lucide="${cat.icon}" class="w-4 h-4"></i></span>
+              ${cat.title}
+              <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${catItems.length}건</span>
+            </h3>
+            ${summaryBadge}
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            ${catItems.map(renderItemCard).join('')}
+          </div>
+          ${insStrip}${wheelStrip}
+        </div>`;
+      }).filter(Boolean).join('');
+
+      listEl.innerHTML = sectionsHtml || `<div class="py-10 text-center text-xs text-slate-400 bg-white border border-dashed border-slate-200 rounded-2xl">해당 상태의 정비 항목이 없습니다.</div>`;
+
+      listEl.querySelectorAll('[data-open-ins]').forEach((btn) => btn.addEventListener('click', () => {
+        if (typeof openInsuranceModal === 'function') openInsuranceModal();
+        else document.querySelector('#view-vehicle [data-open-ins="1"]')?.click();
+      }));
+
+      listEl.querySelectorAll('[data-veh-done]').forEach((btn) => btn.addEventListener('click', () => {
+        const it = state.vehicleItems.find((x) => x.id === btn.dataset.vehDone);
+        if (!it) return;
+        document.getElementById('veh-complete-id').value = it.id;
+        document.getElementById('veh-complete-name').textContent = `${it.name} (현재 ${Number(state.vehicleMeta.mileage || 0).toLocaleString('ko-KR')} km)`;
+        document.getElementById('veh-complete-cost').value = '';
+        document.getElementById('veh-complete-modal').classList.remove('hidden');
+      }));
+      listEl.querySelectorAll('[data-veh-edit]').forEach((btn) => btn.addEventListener('click', () => {
+        const it = state.vehicleItems.find((x) => x.id === btn.dataset.vehEdit);
+        if (it) openVehModal(it);
+      }));
+      listEl.querySelectorAll('[data-veh-del]').forEach((btn) => btn.addEventListener('click', () => {
+        setSyncing(true, '정비 항목 삭제 중...');
+        apiCall('deleteVehicleItem', { id: btn.dataset.vehDel })
+          .then((res) => { setSyncing(false); showToast(res.message, 'success'); fetchAll(); })
+          .catch((e) => { setSyncing(false); showToast(e.message, 'error'); });
+      }));
+      if (window.lucide) lucide.createIcons();
+    }
+
+
+    function openInsModal() {
+      const hist = (state.vehicleMeta && state.vehicleMeta.insuranceHistory) || {};
+      const preview = Object.keys(hist).sort().map((yr) => `<div>• <strong>${yr}년</strong>: ${formatKRW(hist[yr])}</div>`).join('');
+      document.getElementById('ins-history-preview').innerHTML = preview || '<div>등록된 연도별 보험료 없음</div>';
+      document.getElementById('ins-year').value = '2027';
+      document.getElementById('ins-amount').value = hist['2027'] || '';
+      document.getElementById('ins-modal').classList.remove('hidden');
+    }
+
+    function openVehModal(item) {
+      const isEdit = Boolean(item);
+      document.getElementById('veh-modal-title').textContent = isEdit ? '정비 항목 수정' : '정비 항목 추가';
+      document.getElementById('veh-id').value = isEdit ? item.id : '';
+      document.getElementById('veh-name').value = isEdit ? item.name : '';
+      document.getElementById('veh-status').value = isEdit ? item.status : '점검권장';
+      document.getElementById('veh-last-date').value = isEdit ? item.lastDate : '';
+      document.getElementById('veh-last-mileage').value = isEdit ? item.lastMileage : '';
+      document.getElementById('veh-cycle').value = isEdit ? item.cycle : '';
+      document.getElementById('veh-next-due').value = isEdit ? item.nextDue : '';
+      document.getElementById('veh-cost').value = isEdit && item.cost !== '' ? item.cost : '';
+      document.getElementById('veh-note').value = isEdit ? item.note : '';
+      document.getElementById('veh-item-modal').classList.remove('hidden');
+    }
+
+    function renderAll() {
+      document.getElementById('view-calendar').classList.toggle('hidden', state.view !== 'calendar');
+      document.getElementById('view-finance').classList.toggle('hidden', state.view !== 'finance');
+      document.getElementById('view-vehicle').classList.toggle('hidden', state.view !== 'vehicle');
+      document.getElementById('calendar-window-controls').classList.toggle('hidden', state.view !== 'calendar');
+      document.querySelectorAll('.view-tab').forEach((b) => {
+        const active = b.dataset.view === state.view;
+        b.className = active
+          ? 'view-tab px-4 py-2 rounded-lg text-sm font-semibold bg-white text-indigo-700 shadow-sm transition inline-flex items-center gap-1.5'
+          : 'view-tab px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition inline-flex items-center gap-1.5';
+      });
+      renderCalendarView();
+      renderFinance();
+      renderVehicle();
+    }
+
+    function jumpToDate(ds) {
+      const mk = ds.slice(0, 7);
+      if (state.months.some((m) => m.key === mk)) state.currentMonthKey = mk;
+      state.selectedDate = ds;
+      state.view = 'calendar';
+      renderAll();
+    }
+
+    // =========================================================================
+    // Modals
+    // =========================================================================
+    function openEventModal(ev) {
+      const sel = document.getElementById('form-calendar');
+      const editable = state.calendars.filter((c) => !c.isReadOnly);
+      sel.innerHTML = editable.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join('');
+      const isEdit = Boolean(ev);
+      document.getElementById('modal-title').textContent = isEdit ? '일정 수정' : '새 일정 추가';
+      document.getElementById('form-mode').value = isEdit ? 'edit' : 'create';
+      document.getElementById('form-event-id').value = isEdit ? ev.id : '';
+      document.getElementById('form-title').value = isEdit ? ev.title : '';
+      document.getElementById('form-allday').checked = isEdit ? Boolean(ev.isAllDay) : false;
+      document.getElementById('form-start-date').value = isEdit ? ev.startDate : state.selectedDate;
+      document.getElementById('form-end-date').value = isEdit ? ev.endDate : state.selectedDate;
+      document.getElementById('form-start-time').value = (isEdit && ev.startTime) || '10:00';
+      document.getElementById('form-end-time').value = (isEdit && ev.endTime) || '11:00';
+      document.getElementById('form-location').value = (isEdit && ev.location) || '';
+      document.getElementById('form-description').value = (isEdit && ev.description) || '';
+      if (isEdit) sel.value = ev.calendarId;
+      sel.disabled = isEdit;
+      const allDay = document.getElementById('form-allday').checked;
+      document.getElementById('wrap-start-time').classList.toggle('hidden', allDay);
+      document.getElementById('wrap-end-time').classList.toggle('hidden', allDay);
+      const delModalBtn = document.getElementById('btn-modal-delete');
+      delModalBtn.classList.toggle('hidden', !isEdit);
+      delModalBtn.onclick = isEdit ? () => {
+        setSyncing(true, '일정 삭제 중...');
+        apiCall('deleteEvent', { calendarId: ev.calendarId, eventId: ev.id })
+          .then(() => {
+            setSyncing(false);
+            document.getElementById('event-modal').classList.add('hidden');
+            showToast('일정이 삭제되었습니다.', 'success');
+            fetchAll();
+          })
+          .catch((err) => { setSyncing(false); showToast(err.message, 'error'); });
+      } : null;
+      document.getElementById('event-modal').classList.remove('hidden');
+    }
+
+    function openRecModal(item) {
+      const isEdit = Boolean(item);
+      document.getElementById('rec-modal-title').textContent = isEdit ? '정기결제 수정' : '정기결제 추가';
+      document.getElementById('rec-id').value = isEdit ? item.id : '';
+      const rType = isEdit ? getRecurringType(item) : 'expense';
+      const radioEl = document.querySelector(`input[name="rec-type-radio"][value="${rType}"]`);
+      if (radioEl) radioEl.checked = true;
+      document.getElementById('rec-name').value = isEdit ? item.name : '';
+      document.getElementById('rec-cycle').value = isEdit ? item.cycle : 'monthly';
+      document.getElementById('rec-month').value = isEdit && item.month ? item.month : 1;
+      document.getElementById('rec-day').value = isEdit ? item.day : 1;
+      document.getElementById('rec-amount').value = isEdit ? item.amount : 0;
+      document.getElementById('rec-category').value = isEdit ? item.category : '구독';
+      document.getElementById('rec-note').value = isEdit ? item.note : '';
+      document.getElementById('rec-active').checked = isEdit ? item.active !== false : true;
+      document.getElementById('wrap-rec-month').classList.toggle('hidden', document.getElementById('rec-cycle').value !== 'annual');
+      document.getElementById('rec-modal').classList.remove('hidden');
+    }
+
+    function openBudgetModal() {
+      document.getElementById('bud-date').value = state.selectedDate || state.todayStr;
+      document.getElementById('bud-amount').value = '';
+      document.getElementById('bud-content').value = '';
+      document.getElementById('bud-note').value = '';
+      document.getElementById('budget-modal').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // Bindings
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('.view-tab').forEach((b) => b.addEventListener('click', () => { state.view = b.dataset.view; renderAll(); }));
+      document.getElementById('btn-refresh').addEventListener('click', fetchAll);
+      document.getElementById('btn-open-create').addEventListener('click', () => openEventModal(null));
+      document.getElementById('btn-add-selected-date').addEventListener('click', () => openEventModal(null));
+      document.getElementById('btn-close-modal').addEventListener('click', () => document.getElementById('event-modal').classList.add('hidden'));
+      document.getElementById('btn-cancel-modal').addEventListener('click', () => document.getElementById('event-modal').classList.add('hidden'));
+      document.getElementById('form-allday').addEventListener('change', (e) => {
+        document.getElementById('wrap-start-time').classList.toggle('hidden', e.target.checked);
+        document.getElementById('wrap-end-time').classList.toggle('hidden', e.target.checked);
+      });
+      document.getElementById('event-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const payload = {
+          calendarId: document.getElementById('form-calendar').value,
+          eventId: document.getElementById('form-event-id').value,
+          title: document.getElementById('form-title').value.trim(),
+          isAllDay: document.getElementById('form-allday').checked,
+          startDate: document.getElementById('form-start-date').value,
+          endDate: document.getElementById('form-end-date').value,
+          startTime: document.getElementById('form-start-time').value,
+          endTime: document.getElementById('form-end-time').value,
+          location: document.getElementById('form-location').value.trim(),
+          description: document.getElementById('form-description').value.trim()
+        };
+        const isEdit = document.getElementById('form-mode').value === 'edit';
+        setSyncing(true, '일정 저장 중...');
+        apiCall(isEdit ? 'updateEvent' : 'createEvent', { payload: payload })
+          .then((res) => { setSyncing(false); document.getElementById('event-modal').classList.add('hidden'); showToast(res.message, 'success'); fetchAll(); })
+          .catch((err) => { setSyncing(false); showToast(err.message, 'error'); });
+      });
+
+      // Recurring modal
+      document.getElementById('btn-open-rec-add').addEventListener('click', () => openRecModal(null));
+      document.getElementById('btn-close-rec-modal').addEventListener('click', () => document.getElementById('rec-modal').classList.add('hidden'));
+      document.getElementById('btn-cancel-rec-modal').addEventListener('click', () => document.getElementById('rec-modal').classList.add('hidden'));
+      document.getElementById('rec-cycle').addEventListener('change', (e) => document.getElementById('wrap-rec-month').classList.toggle('hidden', e.target.value !== 'annual'));
+      document.getElementById('rec-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const payload = {
+          id: document.getElementById('rec-id').value || '',
+          type: (document.querySelector('input[name="rec-type-radio"]:checked') || {}).value || 'expense',
+          name: document.getElementById('rec-name').value.trim(),
+          cycle: document.getElementById('rec-cycle').value,
+          month: document.getElementById('rec-month').value,
+          day: document.getElementById('rec-day').value,
+          amount: document.getElementById('rec-amount').value,
+          category: document.getElementById('rec-category').value.trim(),
+          note: document.getElementById('rec-note').value.trim(),
+          active: document.getElementById('rec-active').checked
+        };
+        setSyncing(true, '정기결제 저장 중...');
+        apiCall('saveRecurringPayment', { payload: payload })
+          .then((res) => { setSyncing(false); document.getElementById('rec-modal').classList.add('hidden'); showToast(res.message, 'success'); fetchAll(); })
+          .catch((err) => { setSyncing(false); showToast(err.message, 'error'); });
+      });
+
+      // Budget modal
+      document.getElementById('btn-open-budget-add').addEventListener('click', openBudgetModal);
+      document.getElementById('btn-open-budget-add-2').addEventListener('click', openBudgetModal);
+      document.getElementById('btn-close-budget-modal').addEventListener('click', () => document.getElementById('budget-modal').classList.add('hidden'));
+      document.getElementById('btn-cancel-budget-modal').addEventListener('click', () => document.getElementById('budget-modal').classList.add('hidden'));
+      document.getElementById('budget-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const payload = {
+          date: document.getElementById('bud-date').value,
+          type: document.getElementById('bud-type').value,
+          category: document.getElementById('bud-category').value.trim(),
+          content: document.getElementById('bud-content').value.trim(),
+          amount: document.getElementById('bud-amount').value,
+          note: document.getElementById('bud-note').value.trim()
+        };
+        setSyncing(true, '김씨네 가계부에 저장 중...');
+        apiCall('addBudgetEntry', { payload: payload })
+          .then((res) => {
+            setSyncing(false);
+            document.getElementById('budget-modal').classList.add('hidden');
+            showToast(res.message, 'success');
+            state.budgetYearMonth = res.yearMonth;
+            fetchBudgetOnly();
+          })
+          .catch((err) => { setSyncing(false); showToast(err.message, 'error'); });
+      });
+
+      // Month & Window nav
+      document.getElementById('btn-prev-month').addEventListener('click', () => { state.currentMonthKey = state.months[0].key; renderCalendarView(); });
+      document.getElementById('btn-next-month').addEventListener('click', () => { state.currentMonthKey = state.months[1].key; renderCalendarView(); });
+      document.getElementById('btn-cal-today').addEventListener('click', () => {
+        const t = parseDate(state.todayStr);
+        const m1 = getMonthMeta(t.getFullYear(), t.getMonth() + 1);
+        state.months = [m1, shiftMonth(m1.year, m1.month, 1)];
+        state.currentMonthKey = m1.key;
+        state.selectedDate = state.todayStr;
+        fetchAll();
+      });
+      document.getElementById('btn-window-today').addEventListener('click', () => document.getElementById('btn-cal-today').click());
+      document.getElementById('btn-window-prev').addEventListener('click', () => {
+        const m1 = shiftMonth(state.months[0].year, state.months[0].month, -2);
+        state.months = [m1, shiftMonth(m1.year, m1.month, 1)];
+        state.currentMonthKey = m1.key;
+        fetchAll();
+      });
+      document.getElementById('btn-window-next').addEventListener('click', () => {
+        const m1 = shiftMonth(state.months[0].year, state.months[0].month, 2);
+        state.months = [m1, shiftMonth(m1.year, m1.month, 1)];
+        state.currentMonthKey = m1.key;
+        fetchAll();
+      });
+
+      // Budget month nav
+      document.getElementById('btn-budget-prev').addEventListener('click', () => {
+        const [y, m] = state.budgetYearMonth.split('-').map(Number);
+        state.budgetYearMonth = shiftMonth(y, m, -1).key;
+        fetchBudgetOnly();
+      });
+      document.getElementById('btn-budget-next').addEventListener('click', () => {
+        const [y, m] = state.budgetYearMonth.split('-').map(Number);
+        state.budgetYearMonth = shiftMonth(y, m, 1).key;
+        fetchBudgetOnly();
+      });
+
+      document.getElementById('btn-reset-filters').addEventListener('click', () => {
+        state.activeCalendarIds = new Set(state.calendars.map((c) => c.id));
+        state.searchQuery = '';
+        document.getElementById('search-input').value = '';
+        document.getElementById('btn-clear-search').classList.add('hidden');
+        renderCalendarView();
+      });
+      const si = document.getElementById('search-input'), sc = document.getElementById('btn-clear-search');
+      si.addEventListener('input', () => { state.searchQuery = si.value; sc.classList.toggle('hidden', !si.value); renderCalendarView(); });
+      sc.addEventListener('click', () => { si.value = ''; state.searchQuery = ''; sc.classList.add('hidden'); renderCalendarView(); });
+      document.getElementById('toggle-include-past').addEventListener('change', (e) => { state.includePast = e.target.checked; renderCalendarView(); });
+
+
+      // Vehicle bindings
+      document.querySelectorAll('.veh-chip').forEach((b) => b.addEventListener('click', () => { state.vehicleFilter = b.dataset.vehFilter; renderVehicle(); }));
+      document.getElementById('btn-edit-mileage').addEventListener('click', () => {
+        document.getElementById('veh-mileage-input').value = state.vehicleMeta.mileage || 0;
+        document.getElementById('veh-mileage-modal').classList.remove('hidden');
+      });
+      document.getElementById('btn-close-mileage-modal').addEventListener('click', () => document.getElementById('veh-mileage-modal').classList.add('hidden'));
+      document.getElementById('btn-cancel-mileage-modal').addEventListener('click', () => document.getElementById('veh-mileage-modal').classList.add('hidden'));
+      document.getElementById('veh-mileage-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        setSyncing(true, '주행거리 저장 중...');
+        apiCall('updateVehicleMileage', { newMileage: document.getElementById('veh-mileage-input').value })
+          .then((res) => {
+            setSyncing(false);
+            document.getElementById('veh-mileage-modal').classList.add('hidden');
+            showToast(res.message, 'success');
+            fetchAll();
+          })
+          .catch((err) => { setSyncing(false); showToast(err.message, 'error'); });
+      });
+
+      document.getElementById('btn-open-veh-add').addEventListener('click', () => openVehModal(null));
+      document.getElementById('btn-close-veh-modal').addEventListener('click', () => document.getElementById('veh-item-modal').classList.add('hidden'));
+      document.getElementById('btn-cancel-veh-modal').addEventListener('click', () => document.getElementById('veh-item-modal').classList.add('hidden'));
+      document.getElementById('veh-item-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const payload = {
+          id: document.getElementById('veh-id').value || '',
+          name: document.getElementById('veh-name').value.trim(),
+          status: document.getElementById('veh-status').value,
+          lastDate: document.getElementById('veh-last-date').value.trim(),
+          lastMileage: document.getElementById('veh-last-mileage').value.trim(),
+          cycle: document.getElementById('veh-cycle').value.trim(),
+          nextDue: document.getElementById('veh-next-due').value.trim(),
+          cost: document.getElementById('veh-cost').value,
+          note: document.getElementById('veh-note').value.trim()
+        };
+        setSyncing(true, '정비 항목 저장 중...');
+        apiCall('saveVehicleItem', { payload: payload })
+          .then((res) => {
+            setSyncing(false);
+            document.getElementById('veh-item-modal').classList.add('hidden');
+            showToast(res.message, 'success');
+            fetchAll();
+          })
+          .catch((err) => { setSyncing(false); showToast(err.message, 'error'); });
+      });
+
+      document.getElementById('btn-cancel-complete').addEventListener('click', () => document.getElementById('veh-complete-modal').classList.add('hidden'));
+      document.getElementById('veh-complete-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = document.getElementById('veh-complete-id').value;
+        const cost = document.getElementById('veh-complete-cost').value;
+        setSyncing(true, '정비 완료 처리 중...');
+        apiCall('completeVehicleItem', { id: id, cost: cost })
+          .then((res) => {
+            setSyncing(false);
+            document.getElementById('veh-complete-modal').classList.add('hidden');
+            showToast(res.message, 'success');
+            fetchAll();
+          })
+          .catch((err) => { setSyncing(false); showToast(err.message, 'error'); });
+      });
+
+
+      document.addEventListener('click', (e) => {
+        if (e.target.closest('[data-open-ins]')) openInsModal();
+      });
+      document.getElementById('btn-close-ins-modal').addEventListener('click', () => document.getElementById('ins-modal').classList.add('hidden'));
+      document.getElementById('btn-cancel-ins-modal').addEventListener('click', () => document.getElementById('ins-modal').classList.add('hidden'));
+      document.getElementById('ins-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const yr = document.getElementById('ins-year').value;
+        const amt = document.getElementById('ins-amount').value;
+        setSyncing(true, '자동차보험료 저장 중...');
+        apiCall('saveInsuranceAmount', { year: yr, amount: amt })
+          .then((res) => {
+            setSyncing(false);
+            document.getElementById('ins-modal').classList.add('hidden');
+            showToast(res.message, 'success');
+            fetchAll();
+          })
+          .catch((err) => { setSyncing(false); showToast(err.message, 'error'); });
+      });
+
+      document.getElementById('btn-open-auth').addEventListener('click', () => openAuthModal(''));
+      document.getElementById('btn-close-auth').addEventListener('click', () => document.getElementById('auth-modal').classList.add('hidden'));
+      document.getElementById('btn-clear-auth').addEventListener('click', () => {
+        localStorage.removeItem(LS_URL_KEY);
+        localStorage.removeItem(LS_TOKEN_KEY);
+        document.getElementById('auth-url').value = '';
+        document.getElementById('auth-token').value = '';
+        showToast('저장된 연결 정보가 삭제되었습니다.', 'info');
+      });
+      document.getElementById('auth-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const url = document.getElementById('auth-url').value.trim();
+        const token = document.getElementById('auth-token').value.trim();
+        if (!url || !token) return;
+        localStorage.setItem(LS_URL_KEY, url);
+        localStorage.setItem(LS_TOKEN_KEY, token);
+        document.getElementById('auth-modal').classList.add('hidden');
+        showToast('연결 설정 저장됨! 동기화를 시작합니다.', 'success');
+        fetchAll();
+      });
+
+      renderAll();
+      fetchAll();
+    });
+  </script>
+
+  <!-- Connection / Auth Modal (localStorage only — Zero secrets in HTML) -->
+  <div id="auth-modal" class="hidden fixed inset-0 z-[70] modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
+      <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+            <i data-lucide="lock" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-900">대시보드 연결 설정</h3>
+            <p class="text-[11px] text-slate-500">URL과 토큰은 이 브라우저에만 안전하게 저장됩니다.</p>
+          </div>
+        </div>
+        <button id="btn-close-auth" type="button" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="auth-form" class="p-6 space-y-4">
+        <div id="auth-error" class="hidden rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700"></div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Apps Script 웹 앱 URL *</label>
+          <input id="auth-url" type="url" required placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2.5 text-sm border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">접속 비밀번호 (DASHBOARD_TOKEN) *</label>
+          <input id="auth-token" type="password" required placeholder="Apps Script 스크립트 속성에 설정한 토큰" class="w-full px-3 py-2.5 text-sm border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+        </div>
+        <div class="flex items-center justify-between pt-2">
+          <button id="btn-clear-auth" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100">저장 정보 삭제 (로그아웃)</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700">연결 및 동기화</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</body>
+</html>
