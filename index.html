@@ -95,6 +95,9 @@
         <button data-view="vehicle" type="button" class="view-tab px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition inline-flex items-center gap-1.5">
           <i data-lucide="car" class="w-4 h-4"></i> 차량 관리
         </button>
+        <button data-view="invest" type="button" class="view-tab px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition inline-flex items-center gap-1.5">
+          <i data-lucide="trending-up" class="w-4 h-4"></i> 투자 관리
+        </button>
       </div>
 
       <div id="calendar-window-controls" class="flex items-center gap-1.5">
@@ -437,6 +440,97 @@
       <section id="veh-items-list" class="space-y-5"></section>
     </div>
 
+    <!-- ======================= INVEST VIEW ======================= -->
+    <div id="view-invest" class="hidden space-y-6">
+      <!-- Invest KPI Row -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">총 투자원금 (원)</p>
+          <p id="inv-kpi-buy" class="mt-2 text-2xl font-bold text-slate-900">₩0</p>
+          <p id="inv-kpi-count" class="mt-1 text-[11px] text-slate-400">보유 0종목</p>
+        </div>
+        <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">총 평가금액 (원)</p>
+          <p id="inv-kpi-eval" class="mt-2 text-2xl font-bold text-slate-900">₩0</p>
+          <p class="mt-1 text-[11px] text-slate-400">투자관리 시트 실시간 합계</p>
+        </div>
+        <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">총 평가손익 · 수익률</p>
+          <p id="inv-kpi-profit" class="mt-2 text-2xl font-bold text-slate-900">₩0</p>
+          <p id="inv-kpi-pct" class="mt-1 text-xs font-semibold text-slate-500">0.00%</p>
+        </div>
+        <div class="bg-gradient-to-br from-slate-800 to-slate-900 text-white rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <p class="text-xs font-medium text-slate-300">적용 환율 (USD/KRW)</p>
+              <p id="inv-kpi-fx" class="mt-1.5 text-2xl font-bold tracking-tight">-</p>
+            </div>
+            <button id="btn-open-fx-modal" type="button" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition" title="환율 설정">
+              <i data-lucide="pencil" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <p id="inv-kpi-fx-mode" class="mt-2 pt-2 border-t border-white/10 text-[11px] text-slate-300">자동 조회 (Google Finance)</p>
+        </div>
+      </section>
+
+      <!-- KR vs US Subtotals -->
+      <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div id="inv-card-kr" class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">국장 (KR)</span>
+              <span id="inv-kr-weight" class="text-xs font-semibold text-slate-500">비중 0%</span>
+            </h3>
+            <span id="inv-kr-count" class="text-xs text-slate-400">0종목</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2 pt-1 text-xs">
+            <div><div class="text-slate-400">원금</div><div id="inv-kr-buy" class="font-bold text-slate-800 mt-0.5">₩0</div></div>
+            <div><div class="text-slate-400">평가액</div><div id="inv-kr-eval" class="font-bold text-slate-900 mt-0.5">₩0</div></div>
+            <div><div class="text-slate-400">손익 (수익률)</div><div id="inv-kr-profit" class="font-bold text-slate-700 mt-0.5">₩0 (0.00%)</div></div>
+          </div>
+        </div>
+        <div id="inv-card-us" class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">미장 (US)</span>
+              <span id="inv-us-weight" class="text-xs font-semibold text-slate-500">비중 0%</span>
+            </h3>
+            <span id="inv-us-count" class="text-xs text-slate-400">0종목</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2 pt-1 text-xs">
+            <div><div class="text-slate-400">원금 (KRW)</div><div id="inv-us-buy" class="font-bold text-slate-800 mt-0.5">₩0</div></div>
+            <div><div class="text-slate-400">평가액 (KRW)</div><div id="inv-us-eval" class="font-bold text-slate-900 mt-0.5">₩0</div></div>
+            <div><div class="text-slate-400">손익 (수익률)</div><div id="inv-us-profit" class="font-bold text-slate-700 mt-0.5">₩0 (0.00%)</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Filter + Add Bar -->
+      <section class="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" data-inv-filter="all" class="inv-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white border border-slate-900">전체</button>
+          <button type="button" data-inv-filter="국장" class="inv-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">국장</button>
+          <button type="button" data-inv-filter="미장" class="inv-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">미장</button>
+        </div>
+        <button id="btn-open-inv-add" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs sm:text-sm font-semibold hover:bg-indigo-700 shadow-sm">
+          <i data-lucide="plus" class="w-4 h-4"></i> 종목 추가
+        </button>
+      </section>
+
+      <!-- Portfolio Chart + Holdings -->
+      <section class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        <div class="xl:col-span-4 bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-sm space-y-3">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">포트폴리오 비중</h3>
+            <p class="text-xs text-slate-500">평가금액(KRW) 기준</p>
+          </div>
+          <div class="relative h-60"><canvas id="chart-invest"></canvas></div>
+          <div id="chart-invest-empty" class="hidden py-12 text-center text-xs text-slate-400">보유 종목을 추가하면 비중 차트가 표시됩니다.</div>
+        </div>
+        <div id="inv-holdings-list" class="xl:col-span-8 space-y-4"></div>
+      </section>
+    </div>
+
     <footer class="pt-2 pb-6 text-center text-xs text-slate-400 space-y-1">
       <p>Google 캘린더 · 김씨네 가계부 · 정기결제 실시간 연동 (Asia/Seoul)</p>
       <p id="footer-sync-time">마지막 동기화: -</p>
@@ -733,6 +827,8 @@
       vehicleItems: [],
       vehicleSource: '',
       vehicleFilter: 'all',
+      investmentData: { fxRate: 0, fxMode: 'auto', fxSource: 'auto', items: [], summary: { kr: { count: 0, buyKRW: 0, evalKRW: 0, profitKRW: 0, returnPct: 0, weightPct: 0 }, us: { count: 0, buyKRW: 0, evalKRW: 0, profitKRW: 0, returnPct: 0, weightPct: 0 }, total: { count: 0, buyKRW: 0, evalKRW: 0, profitKRW: 0, returnPct: 0, weightPct: 0 } } },
+      investFilter: 'all',
       searchQuery: '',
       includePast: false,
       syncedAt: ''
@@ -953,6 +1049,7 @@
         state.recurringSource = recData.source || '';
 
         if (bundle.budgetData) state.budgetData = bundle.budgetData;
+        if (bundle.investmentData) state.investmentData = bundle.investmentData;
         if (bundle.vehicleData) {
           state.vehicleMeta = bundle.vehicleData.meta || state.vehicleMeta;
           state.vehicleItems = bundle.vehicleData.items || [];
@@ -1543,10 +1640,188 @@
       document.getElementById('veh-item-modal').classList.remove('hidden');
     }
 
+    function formatUSD(v) {
+      const n = Number(v || 0);
+      return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function openInvModal(item) {
+      const isEdit = !!item;
+      document.getElementById('inv-modal-title').textContent = isEdit ? '종목 수정' : '종목 추가';
+      document.getElementById('inv-id').value = isEdit ? item.id : '';
+      const market = isEdit ? item.market : '국장';
+      document.getElementById('inv-market').value = market;
+      document.getElementById('inv-currency').value = isEdit ? item.currency : (market === '미장' ? 'USD' : 'KRW');
+      document.getElementById('inv-name').value = isEdit ? item.name : '';
+      document.getElementById('inv-ticker').value = isEdit ? item.ticker : '';
+      document.getElementById('inv-qty').value = isEdit ? item.qty : '';
+      document.getElementById('inv-avg').value = isEdit ? item.avgPrice : '';
+      document.getElementById('inv-manual-price').value = (isEdit && item.manualPrice !== '') ? item.manualPrice : '';
+      document.getElementById('inv-note').value = isEdit ? (item.note || '') : '';
+      document.getElementById('inv-modal').classList.remove('hidden');
+    }
+
+    function renderInvestments() {
+      const d = state.investmentData || {};
+      const items = d.items || [];
+      const sum = d.summary || { kr: {}, us: {}, total: {} };
+      const tot = sum.total || { count: 0, buyKRW: 0, evalKRW: 0, profitKRW: 0, returnPct: 0, weightPct: 0 };
+      const kr = sum.kr || { count: 0, buyKRW: 0, evalKRW: 0, profitKRW: 0, returnPct: 0, weightPct: 0 };
+      const us = sum.us || { count: 0, buyKRW: 0, evalKRW: 0, profitKRW: 0, returnPct: 0, weightPct: 0 };
+
+      // 한국 증시 색상 기준: 수익(+) 빨강(rose), 손실(-) 파랑(blue)
+      const pnlColor = (val) => val > 0 ? 'text-rose-600' : (val < 0 ? 'text-blue-600' : 'text-slate-700');
+      const pnlSign = (val) => val > 0 ? '+' : (val < 0 ? '-' : '');
+
+      document.getElementById('inv-kpi-buy').textContent = formatKRW(tot.buyKRW || 0);
+      document.getElementById('inv-kpi-count').textContent = `보유 ${tot.count || 0}종목 (국장 ${kr.count || 0} · 미장 ${us.count || 0})`;
+      document.getElementById('inv-kpi-eval').textContent = formatKRW(tot.evalKRW || 0);
+
+      const pEl = document.getElementById('inv-kpi-profit');
+      pEl.textContent = `${pnlSign(tot.profitKRW || 0)}${formatKRW(Math.abs(tot.profitKRW || 0))}`;
+      pEl.className = `mt-2 text-2xl font-bold ${pnlColor(tot.profitKRW || 0)}`;
+
+      const pctEl = document.getElementById('inv-kpi-pct');
+      pctEl.textContent = `${pnlSign(tot.returnPct || 0)}${Math.abs(tot.returnPct || 0).toFixed(2)}%`;
+      pctEl.className = `mt-1 text-xs font-bold ${pnlColor(tot.returnPct || 0)}`;
+
+      document.getElementById('inv-kpi-fx').textContent = d.fxRate ? `${Number(d.fxRate).toLocaleString('ko-KR', { maximumFractionDigits: 2 })}원` : '-';
+      document.getElementById('inv-kpi-fx-mode').textContent = d.fxSource === 'manual' ? '수동 입력 환율 적용' : (d.fxSource === 'fallback' ? '기본 환율(연동 대기)' : '자동 조회 (Google Finance)');
+
+      document.getElementById('inv-kr-weight').textContent = `비중 ${(kr.weightPct || 0).toFixed(1)}%`;
+      document.getElementById('inv-kr-count').textContent = `${kr.count || 0}종목`;
+      document.getElementById('inv-kr-buy').textContent = formatKRW(kr.buyKRW || 0);
+      document.getElementById('inv-kr-eval').textContent = formatKRW(kr.evalKRW || 0);
+      const krPEl = document.getElementById('inv-kr-profit');
+      krPEl.textContent = `${pnlSign(kr.profitKRW || 0)}${formatKRW(Math.abs(kr.profitKRW || 0))} (${pnlSign(kr.returnPct || 0)}${Math.abs(kr.returnPct || 0).toFixed(2)}%)`;
+      krPEl.className = `font-bold mt-0.5 ${pnlColor(kr.profitKRW || 0)}`;
+
+      document.getElementById('inv-us-weight').textContent = `비중 ${(us.weightPct || 0).toFixed(1)}%`;
+      document.getElementById('inv-us-count').textContent = `${us.count || 0}종목`;
+      document.getElementById('inv-us-buy').textContent = formatKRW(us.buyKRW || 0);
+      document.getElementById('inv-us-eval').textContent = formatKRW(us.evalKRW || 0);
+      const usPEl = document.getElementById('inv-us-profit');
+      usPEl.textContent = `${pnlSign(us.profitKRW || 0)}${formatKRW(Math.abs(us.profitKRW || 0))} (${pnlSign(us.returnPct || 0)}${Math.abs(us.returnPct || 0).toFixed(2)}%)`;
+      usPEl.className = `font-bold mt-0.5 ${pnlColor(us.profitKRW || 0)}`;
+
+      document.querySelectorAll('.inv-chip').forEach((b) => {
+        const f = b.dataset.invFilter;
+        const active = f === state.investFilter;
+        if (active) b.className = 'inv-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white border border-slate-900';
+        else if (f === '국장') b.className = 'inv-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200';
+        else if (f === '미장') b.className = 'inv-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+        else b.className = 'inv-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200';
+      });
+
+      // Chart
+      const canvas = document.getElementById('chart-invest');
+      const empty = document.getElementById('chart-invest-empty');
+      const filtered = state.investFilter === 'all' ? items : items.filter((x) => x.market === state.investFilter);
+      if (!filtered.length) {
+        canvas.parentElement.classList.add('hidden');
+        empty.classList.remove('hidden');
+      } else {
+        canvas.parentElement.classList.remove('hidden');
+        empty.classList.add('hidden');
+        if (investChart) investChart.destroy();
+        const chartLabels = state.investFilter === 'all' && kr.evalKRW > 0 && us.evalKRW > 0
+          ? ['국장 (KR)', '미장 (US)']
+          : filtered.slice(0, 10).map((x) => x.name);
+        const chartData = state.investFilter === 'all' && kr.evalKRW > 0 && us.evalKRW > 0
+          ? [kr.evalKRW, us.evalKRW]
+          : filtered.slice(0, 10).map((x) => x.evalAmountKRW);
+        investChart = new Chart(canvas, {
+          type: 'doughnut',
+          data: { labels: chartLabels, datasets: [{ data: chartData, backgroundColor: CHART_COLORS, borderWidth: 2, borderColor: '#fff' }] },
+          options: { responsive: true, maintainAspectRatio: false, cutout: '60%', plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } } }
+        });
+      }
+
+      // Grouped Holdings List
+      const listEl = document.getElementById('inv-holdings-list');
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="bg-white border border-dashed border-slate-200 rounded-2xl p-10 text-center space-y-2">
+          <p class="text-sm font-bold text-slate-700">아직 등록된 종목이 없습니다</p>
+          <p class="text-xs text-slate-500"><strong>+ 종목 추가</strong> 버튼으로 보유 중인 국장·미장 종목을 입력하거나 김씨네 가계부의 <code>투자관리</code> 시트에 직접 추가해 보세요.</p>
+        </div>`;
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+
+      const fmtPrice = (val, cur) => cur === 'USD' ? formatUSD(val) : formatKRW(Math.round(val));
+      const srcBadge = (src) => src === 'manual'
+        ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">수동</span>'
+        : src === 'auto'
+          ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">자동</span>'
+          : '<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-500">원가</span>';
+
+      const groups = ['국장', '미장'].map((mkt) => {
+        const gItems = filtered.filter((x) => x.market === mkt);
+        if (!gItems.length) return '';
+        const isUS = mkt === '미장';
+        return `<div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-full text-xs font-bold ${isUS ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-indigo-50 text-indigo-700 border border-indigo-200'}">${mkt} (${isUS ? 'US' : 'KR'})</span>
+              <span class="text-xs font-semibold text-slate-500">${gItems.length}종목</span>
+            </h3>
+          </div>
+          <div class="space-y-2.5">
+            ${gItems.map((it) => `<div class="rounded-xl border border-slate-200/80 bg-slate-50/60 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="min-w-0 space-y-1">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-sm font-bold text-slate-900">${escapeHtml(it.name)}</span>
+                  ${it.ticker ? `<span class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600">${escapeHtml(it.ticker)}</span>` : ''}
+                  ${srcBadge(it.priceSource)}
+                  <span class="text-[11px] text-slate-400">비중 ${(it.weightPct || 0).toFixed(1)}%</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-slate-600">
+                  <span>수량 <strong>${Number(it.qty || 0).toLocaleString('ko-KR')}</strong></span>
+                  <span>평균 ${fmtPrice(it.avgPrice, it.currency)}</span>
+                  <span>현재 ${fmtPrice(it.currentPrice, it.currency)}</span>
+                  ${it.note ? `<span class="text-slate-400">· ${escapeHtml(it.note)}</span>` : ''}
+                </div>
+              </div>
+              <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                <div class="text-right">
+                  <div class="text-sm font-bold text-slate-900">${formatKRW(it.evalAmountKRW)}${it.currency === 'USD' ? ` <span class="text-[11px] font-medium text-slate-400">(${formatUSD(it.evalAmountNative)})</span>` : ''}</div>
+                  <div class="text-xs font-bold ${pnlColor(it.profitKRW)}">${pnlSign(it.profitKRW)}${formatKRW(Math.abs(it.profitKRW))} (${pnlSign(it.returnPct)}${Math.abs(it.returnPct).toFixed(2)}%)</div>
+                </div>
+                <div class="flex items-center gap-1">
+                  <button type="button" data-inv-edit="${escapeHtml(it.id)}" class="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-indigo-600"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                  <button type="button" data-inv-del="${escapeHtml(it.id)}" class="p-1.5 rounded-lg border border-rose-200 text-rose-600 bg-rose-50 hover:bg-rose-100"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                </div>
+              </div>
+            </div>`).join('')}
+          </div>
+        </div>`;
+      }).filter(Boolean).join('');
+
+      listEl.innerHTML = groups;
+      listEl.querySelectorAll('[data-inv-edit]').forEach((b) => b.addEventListener('click', () => {
+        const it = (state.investmentData.items || []).find((x) => x.id === b.dataset.invEdit);
+        if (it) openInvModal(it);
+      }));
+      listEl.querySelectorAll('[data-inv-del]').forEach((b) => b.addEventListener('click', () => {
+        setSyncing(true, '종목 삭제 중...');
+        apiCall('deleteInvestment', { id: b.dataset.invDel })
+          .then((res) => {
+            setSyncing(false);
+            if (res.investmentData) state.investmentData = res.investmentData;
+            showToast(res.message || '삭제되었습니다.', 'success');
+            renderInvestments();
+          })
+          .catch((e) => { setSyncing(false); showToast(e.message, 'error'); });
+      }));
+
+      if (window.lucide) lucide.createIcons();
+    }
+
     function renderAll() {
       document.getElementById('view-calendar').classList.toggle('hidden', state.view !== 'calendar');
       document.getElementById('view-finance').classList.toggle('hidden', state.view !== 'finance');
       document.getElementById('view-vehicle').classList.toggle('hidden', state.view !== 'vehicle');
+      document.getElementById('view-invest').classList.toggle('hidden', state.view !== 'invest');
       document.getElementById('calendar-window-controls').classList.toggle('hidden', state.view !== 'calendar');
       document.querySelectorAll('.view-tab').forEach((b) => {
         const active = b.dataset.view === state.view;
@@ -1877,6 +2152,70 @@
         fetchAll();
       });
 
+      document.querySelectorAll('.inv-chip').forEach((b) => b.addEventListener('click', () => {
+        state.investFilter = b.dataset.invFilter;
+        renderInvestments();
+      }));
+      document.getElementById('btn-open-inv-add').addEventListener('click', () => openInvModal(null));
+      document.getElementById('btn-close-inv-modal').addEventListener('click', () => document.getElementById('inv-modal').classList.add('hidden'));
+      document.getElementById('btn-cancel-inv-modal').addEventListener('click', () => document.getElementById('inv-modal').classList.add('hidden'));
+      document.getElementById('inv-market').addEventListener('change', (e) => {
+        document.getElementById('inv-currency').value = e.target.value === '미장' ? 'USD' : 'KRW';
+      });
+      document.getElementById('inv-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const payload = {
+          id: document.getElementById('inv-id').value || '',
+          market: document.getElementById('inv-market').value,
+          currency: document.getElementById('inv-currency').value,
+          name: document.getElementById('inv-name').value.trim(),
+          ticker: document.getElementById('inv-ticker').value.trim().toUpperCase(),
+          qty: document.getElementById('inv-qty').value,
+          avgPrice: document.getElementById('inv-avg').value,
+          manualPrice: document.getElementById('inv-manual-price').value,
+          note: document.getElementById('inv-note').value.trim()
+        };
+        setSyncing(true, '종목 저장 중...');
+        apiCall('saveInvestment', { payload: payload })
+          .then((res) => {
+            setSyncing(false);
+            document.getElementById('inv-modal').classList.add('hidden');
+            if (res.investmentData) state.investmentData = res.investmentData;
+            showToast(res.message || '종목이 저장되었습니다.', 'success');
+            renderInvestments();
+          })
+          .catch((err) => { setSyncing(false); showToast(err.message, 'error'); });
+      });
+
+      document.getElementById('btn-open-fx-modal').addEventListener('click', () => {
+        const mode = (state.investmentData && state.investmentData.fxMode) || 'auto';
+        const radio = document.querySelector(`input[name="fx-mode"][value="${mode}"]`);
+        if (radio) radio.checked = true;
+        document.getElementById('wrap-fx-manual').classList.toggle('hidden', mode !== 'manual');
+        document.getElementById('fx-rate-input').value = (state.investmentData && state.investmentData.fxRate) || '';
+        document.getElementById('fx-modal').classList.remove('hidden');
+      });
+      document.querySelectorAll('input[name="fx-mode"]').forEach((r) => r.addEventListener('change', (e) => {
+        document.getElementById('wrap-fx-manual').classList.toggle('hidden', e.target.value !== 'manual');
+      }));
+      document.getElementById('btn-close-fx-modal').addEventListener('click', () => document.getElementById('fx-modal').classList.add('hidden'));
+      document.getElementById('btn-cancel-fx-modal').addEventListener('click', () => document.getElementById('fx-modal').classList.add('hidden'));
+      document.getElementById('fx-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const mode = (document.querySelector('input[name="fx-mode"]:checked') || {}).value || 'auto';
+        const rate = document.getElementById('fx-rate-input').value;
+        setSyncing(true, '환율 업데이트 중...');
+        apiCall('updateFxRate', { mode: mode, rate: rate })
+          .then((res) => {
+            setSyncing(false);
+            document.getElementById('fx-modal').classList.add('hidden');
+            if (res.investmentData) state.investmentData = res.investmentData;
+            showToast(res.message || '환율이 반영되었습니다.', 'success');
+            renderInvestments();
+          })
+          .catch((err) => { setSyncing(false); showToast(err.message, 'error'); });
+      });
+
       renderAll();
       fetchAll();
     });
@@ -1910,6 +2249,83 @@
         <div class="flex items-center justify-between pt-2">
           <button id="btn-clear-auth" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100">저장 정보 삭제 (로그아웃)</button>
           <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700">연결 및 동기화</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Investment Holding Modal -->
+  <div id="inv-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+        <h3 id="inv-modal-title" class="text-lg font-bold">종목 추가</h3>
+        <button id="btn-close-inv-modal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="inv-form" class="p-6 space-y-3.5">
+        <input id="inv-id" type="hidden" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">시장</label>
+            <select id="inv-market" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50">
+              <option value="국장">국장 (KR)</option>
+              <option value="미장">미장 (US)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">통화</label>
+            <select id="inv-currency" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50">
+              <option value="KRW">KRW (원)</option>
+              <option value="USD">USD (달러)</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">종목명 *</label><input id="inv-name" type="text" required placeholder="예: 삼성전자" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">티커 / 종목코드</label><input id="inv-ticker" type="text" placeholder="예: 005930 / AAPL" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl uppercase" /></div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">수량 *</label><input id="inv-qty" type="number" step="any" min="0" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">평균매수가 *</label><input id="inv-avg" type="number" step="any" min="0" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">현재가 (수동 입력 시 우선 적용)</label>
+          <input id="inv-manual-price" type="number" step="any" min="0" placeholder="비워두면 Google Finance 자동 조회" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+          <p class="mt-1 text-[10px] text-slate-400">※ ETF·일부 KRX 종목이 자동 조회되지 않을 때 직접 입력할 수 있습니다.</p>
+        </div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1">메모</label><input id="inv-note" type="text" placeholder="예: 장기 보유 / 배당" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+        <div class="pt-2 flex justify-end gap-2 border-t border-slate-100">
+          <button id="btn-cancel-inv-modal" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100">취소</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- FX Rate Modal -->
+  <div id="fx-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-sm">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+        <h3 class="text-base font-bold">기준 환율 설정 (USD/KRW)</h3>
+        <button id="btn-close-fx-modal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="fx-form" class="p-6 space-y-4">
+        <div class="space-y-2">
+          <label class="flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer">
+            <input type="radio" name="fx-mode" value="auto" class="accent-indigo-600" checked />
+            <span>자동 조회 (Google Finance)</span>
+          </label>
+          <label class="flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer">
+            <input type="radio" name="fx-mode" value="manual" class="accent-indigo-600" />
+            <span>수동 입력</span>
+          </label>
+        </div>
+        <div id="wrap-fx-manual" class="hidden">
+          <label class="block text-xs font-semibold text-slate-600 mb-1">환율 (1 USD 당 KRW)</label>
+          <input id="fx-rate-input" type="number" step="0.01" min="1" placeholder="예: 1400" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button id="btn-cancel-fx-modal" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100">취소</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700">적용</button>
         </div>
       </form>
     </div>
