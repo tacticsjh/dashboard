@@ -836,6 +836,7 @@
 
     let weekdayChart = null;
     let budgetCatChart = null;
+    let investChart = null;
 
     function showToast(msg, type = 'info') {
       const colors = { success: 'bg-emerald-600 text-white', error: 'bg-rose-600 text-white', info: 'bg-slate-900 text-white' };
@@ -1832,6 +1833,7 @@
       renderCalendarView();
       renderFinance();
       renderVehicle();
+      renderInvestments();
     }
 
     function jumpToDate(ds) {
