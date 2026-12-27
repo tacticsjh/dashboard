@@ -57,7 +57,7 @@
       <div class="space-y-1.5">
         <div class="flex flex-wrap items-center gap-2">
           <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">
-            <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i> JJIN's Dashboard · v4.4
+            <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i> JJIN's Dashboard · v4.5
           </span>
           <button id="btn-open-auth" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 transition"><i data-lucide="settings" class="w-3.5 h-3.5"></i>연결 설정</button>
           <span id="sync-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">
@@ -103,145 +103,90 @@
         </button>
       </div>
 
-      <div id="calendar-window-controls" class="flex items-center gap-1.5">
-        <button id="btn-window-prev" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-600 hover:bg-slate-50">
-          <i data-lucide="chevrons-left" class="w-3.5 h-3.5"></i> 이전 2개월
-        </button>
-        <button id="btn-window-today" type="button" class="px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 text-xs font-semibold text-indigo-700 hover:bg-indigo-100">오늘</button>
-        <button id="btn-window-next" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-600 hover:bg-slate-50">
-          다음 2개월 <i data-lucide="chevrons-right" class="w-3.5 h-3.5"></i>
-        </button>
-      </div>
+      <div id="calendar-window-controls" class="hidden"></div>
     </div>
 
     <!-- =================================================================== -->
     <!-- VIEW 1: Calendar & Events                                           -->
     <!-- =================================================================== -->
-    <div id="view-calendar" class="space-y-6">
-      <!-- KPI Row -->
-      <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div class="bg-gradient-to-br from-indigo-600 to-indigo-700 text-white rounded-2xl p-5 shadow-sm flex flex-col justify-between min-h-[136px]">
-          <div class="flex items-start justify-between gap-2">
-            <div class="min-w-0">
-              <p class="text-xs font-medium text-indigo-100">다가오는 주요 일정</p>
-              <div class="mt-1.5 flex items-baseline gap-2">
-                <span id="kpi-dday-badge" class="text-2xl font-bold shrink-0">-</span>
-                <span id="kpi-dday-title" class="text-sm font-semibold text-indigo-50 truncate">불러오는 중...</span>
-              </div>
-            </div>
-            <div class="p-2 rounded-xl bg-white/15 shrink-0"><i data-lucide="sparkles" class="w-4 h-4"></i></div>
-          </div>
-          <div class="mt-3 pt-2.5 border-t border-white/15 flex items-center justify-between text-xs text-indigo-100">
-            <span id="kpi-dday-sub" class="truncate">-</span>
-            <button id="btn-jump-next" type="button" class="hidden shrink-0 underline font-medium text-white">보기</button>
-          </div>
+    <div id="view-calendar" class="space-y-4">
+      <!-- Slim Control & Next-Up Bar -->
+      <section class="bg-white border border-slate-200/80 rounded-2xl px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2 min-w-0">
+          <button id="btn-jump-next" type="button" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-xs font-semibold text-indigo-800 transition max-w-full sm:max-w-[260px]">
+            <span id="kpi-dday-badge" class="px-1.5 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-bold shrink-0">-</span>
+            <span id="kpi-dday-title" class="truncate">예정 일정 없음</span>
+          </button>
+          <span class="hidden md:inline-block w-px h-5 bg-slate-200 mx-0.5"></span>
+          <div id="calendar-chips" class="flex flex-wrap items-center gap-1.5"></div>
+          <button id="btn-reset-filters" type="button" class="text-[11px] font-medium text-slate-500 hover:text-indigo-600 underline underline-offset-2 px-1 py-0.5">전체 선택</button>
         </div>
 
-                <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm flex flex-col justify-between min-h-[136px]">
-          <div class="flex items-start justify-between">
-            <div>
-              <p class="text-xs font-medium text-slate-500">가장 바쁜 날</p>
-              <p id="kpi-busy-day" class="mt-1.5 text-xl font-bold text-slate-900">-</p>
-            </div>
-            <div class="p-2 rounded-xl bg-amber-50 text-amber-600"><i data-lucide="flame" class="w-4 h-4"></i></div>
-          </div>
-          <p id="kpi-busy-sub" class="mt-3 pt-2.5 border-t border-slate-100 text-xs text-slate-500">총 0건</p>
-        </div>
-
-        <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm flex flex-col justify-between min-h-[136px]">
-          <div class="flex items-start justify-between">
-            <div>
-              <p id="kpi-m1-label" class="text-xs font-medium text-slate-500">첫째 달 일정</p>
-              <p class="mt-1.5 text-2xl font-bold text-slate-900"><span id="kpi-m1-total">0</span><span class="text-sm font-medium text-slate-400 ml-1">건</span></p>
-            </div>
-            <div class="p-2 rounded-xl bg-sky-50 text-sky-600"><i data-lucide="calendar" class="w-4 h-4"></i></div>
-          </div>
-          <p id="kpi-m1-breakdown" class="mt-3 pt-2.5 border-t border-slate-100 text-xs text-slate-500">-</p>
-        </div>
-
-        <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm flex flex-col justify-between min-h-[136px]">
-          <div class="flex items-start justify-between">
-            <div>
-              <p id="kpi-m2-label" class="text-xs font-medium text-slate-500">둘째 달 일정</p>
-              <p class="mt-1.5 text-2xl font-bold text-slate-900"><span id="kpi-m2-total">0</span><span class="text-sm font-medium text-slate-400 ml-1">건</span></p>
-            </div>
-            <div class="p-2 rounded-xl bg-violet-50 text-violet-600"><i data-lucide="calendar-range" class="w-4 h-4"></i></div>
-          </div>
-          <p id="kpi-m2-breakdown" class="mt-3 pt-2.5 border-t border-slate-100 text-xs text-slate-500">-</p>
+        <div class="relative w-full sm:w-56 shrink-0">
+          <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input id="search-input" type="text" placeholder="일정·장소 검색..." class="w-full pl-8 pr-7 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 focus:bg-white transition" />
+          <button id="btn-clear-search" type="button" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
         </div>
       </section>
 
-      <!-- Filters -->
-      <section class="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="text-xs font-semibold text-slate-500 mr-1 flex items-center gap-1"><i data-lucide="filter" class="w-3.5 h-3.5"></i> 필터</span>
-          <div id="calendar-chips" class="flex flex-wrap items-center gap-2"></div>
-          <button id="btn-reset-filters" type="button" class="ml-1 text-xs font-medium text-slate-500 hover:text-indigo-600 underline underline-offset-2 px-1.5 py-1">전체 선택</button>
-        </div>
-
-        <div class="relative w-full lg:w-72 shrink-0">
-          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-          <input id="search-input" type="text" placeholder="일정, 장소, 캘린더 검색..." class="w-full pl-9 pr-8 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 focus:bg-white transition" />
-          <button id="btn-clear-search" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
-        </div>
-      </section>
-
-      <!-- Calendar + Day Detail -->
-      <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div class="lg:col-span-7 xl:col-span-8 bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-6 shadow-sm">
-          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <div class="flex items-center gap-2">
-              <h2 id="calendar-month-title" class="text-lg sm:text-xl font-bold text-slate-900">-</h2>
-              <span id="calendar-month-badge" class="text-xs font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0건</span>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <button id="btn-prev-month" type="button" class="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-35"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
-              <button id="btn-cal-today" type="button" class="px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 text-xs font-semibold hover:bg-indigo-100">오늘</button>
-              <button id="btn-next-month" type="button" class="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-35"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+      <!-- Main 2-Column Layout: Left 1-Month Calendar (~42%) / Right Agenda (~58%) -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Left: Clean 1-Month Calendar -->
+        <div class="lg:col-span-5 bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-sm">
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <h2 id="calendar-month-title" class="text-base sm:text-lg font-bold text-slate-900">-</h2>
+            <div class="flex items-center gap-1">
+              <button id="btn-prev-month" type="button" aria-label="이전 달" class="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+              <button id="btn-cal-today" type="button" class="px-2.5 py-1 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 text-xs font-semibold hover:bg-indigo-100">오늘</button>
+              <button id="btn-next-month" type="button" aria-label="다음 달" class="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
             </div>
           </div>
 
-          <div class="grid grid-cols-7 gap-1 sm:gap-1.5 mb-2 text-center text-xs font-semibold">
+          <div class="grid grid-cols-7 gap-1 mb-1.5 text-center text-[11px] font-semibold">
             <div class="text-rose-500 py-1">일</div><div class="text-slate-500 py-1">월</div><div class="text-slate-500 py-1">화</div>
             <div class="text-slate-500 py-1">수</div><div class="text-slate-500 py-1">목</div><div class="text-slate-500 py-1">금</div><div class="text-blue-500 py-1">토</div>
           </div>
-          <div id="calendar-grid" class="grid grid-cols-7 gap-1 sm:gap-1.5"></div>
+          <div id="calendar-grid" class="grid grid-cols-7 gap-1"></div>
+
+          <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+            <span id="calendar-month-badge">이번 달 일정 0건</span>
+            <span class="inline-flex items-center gap-2"><span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-indigo-600"></span>오늘</span><span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-slate-300"></span>일정</span></span>
+          </div>
         </div>
 
-        <aside class="lg:col-span-5 xl:col-span-4 bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-sm">
-          <div class="flex items-start justify-between gap-2 pb-4 border-b border-slate-100">
-            <div>
-              <p class="text-xs font-semibold text-indigo-600">선택 날짜 상세</p>
-              <h2 id="detail-date-title" class="text-lg font-bold text-slate-900 mt-0.5">-</h2>
-              <p id="detail-date-subtitle" class="text-xs text-slate-500 mt-0.5">-</p>
+        <!-- Right: Selected Date + Upcoming 14-Day Agenda -->
+        <div class="lg:col-span-7 space-y-4">
+          <!-- Selected Day Card -->
+          <div class="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-sm">
+            <div class="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
+              <div>
+                <p class="text-[11px] font-semibold text-indigo-600">선택 날짜</p>
+                <h3 id="detail-date-title" class="text-base font-bold text-slate-900 mt-0.5">-</h3>
+                <p id="detail-date-subtitle" class="text-[11px] text-slate-500 mt-0.5">-</p>
+              </div>
+              <button id="btn-add-selected-date" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold hover:bg-indigo-100 shrink-0">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> 일정 추가
+              </button>
             </div>
-            <button id="btn-add-selected-date" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold hover:bg-indigo-100 shrink-0">
-              <i data-lucide="plus" class="w-3.5 h-3.5"></i> 일정 추가
-            </button>
+            <div id="detail-events-list" class="mt-3 space-y-2.5"></div>
           </div>
-          <div id="detail-events-list" class="mt-4 space-y-3 max-h-[420px] overflow-y-auto soft-scroll pr-1"></div>
-        </aside>
-      </section>
 
-      <!-- Timeline + Event Chart -->
-      <section class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-        <div class="xl:col-span-7 bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-sm">
-          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
-              <i data-lucide="list-ordered" class="w-5 h-5 text-indigo-600"></i> 다가오는 일정 타임라인
-              <span id="timeline-count-badge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0건</span>
-            </h2>
-            <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-medium text-slate-600 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl">
-              <input id="toggle-include-past" type="checkbox" class="w-3.5 h-3.5 rounded accent-indigo-600" /> 지난 일정 포함
-            </label>
+          <!-- Upcoming 14-Day / Full Month Agenda Timeline -->
+          <div class="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+              <div class="flex items-center gap-2">
+                <h3 id="agenda-title" class="text-base font-bold text-slate-900 flex items-center gap-1.5">
+                  <i data-lucide="calendar-clock" class="w-4 h-4 text-indigo-600"></i> 다가오는 일정 (향후 14일)
+                </h3>
+                <span id="timeline-count-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0건</span>
+              </div>
+              <div class="inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200/70">
+                <button type="button" data-agenda-mode="14d" class="agenda-mode-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-indigo-700 shadow-sm">향후 14일</button>
+                <button type="button" data-agenda-mode="month" class="agenda-mode-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-500 hover:text-slate-700">전체 월</button>
+              </div>
+            </div>
+            <div id="timeline-list" class="space-y-4 max-h-[480px] overflow-y-auto soft-scroll pr-1"></div>
           </div>
-          <div id="timeline-list" class="space-y-2.5 max-h-[460px] overflow-y-auto soft-scroll pr-1"></div>
-        </div>
-
-        <div class="xl:col-span-5 bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-sm">
-          <h2 class="text-base font-bold text-slate-900">요일별 일정 분포</h2>
-          <p class="text-xs text-slate-500 mb-3">선택한 2개월 범위 내 캘린더 일정</p>
-          <div class="relative h-64"><canvas id="chart-weekday"></canvas></div>
         </div>
       </section>
     </div>
@@ -259,7 +204,7 @@
           <select id="budget-year-select" aria-label="가계부 연도 선택" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs sm:text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
           <span id="budget-sheet-badge" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-100">김씨네 가계부</span>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
           <button id="btn-open-rec-add" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-fuchsia-600 text-white text-xs sm:text-sm font-semibold hover:bg-fuchsia-700 transition">
             <i data-lucide="plus" class="w-4 h-4"></i> 정기결제 추가
           </button>
@@ -694,7 +639,7 @@
     </div>
 
     <footer class="pt-2 pb-6 text-center text-xs text-slate-400 space-y-1">
-      <p>Google 캘린더 · 김씨네 가계부 · 정기결제 실시간 연동 (Asia/Seoul)</p>
+      <p>JJIN's Dashboard · 일정·가계부·차량·투자·부동산 실시간 연동 (Asia/Seoul)</p>
       <p id="footer-sync-time">마지막 동기화: -</p>
     </footer>
   </div>
@@ -996,6 +941,7 @@
       taxLimitData: { year: new Date().getFullYear(), pensionPaid: 0, irpPaid: 0, isaPaid: 0, combinedPaid: 0, pensionDeductible: 0, combinedDeductible: 0, taxRate: 13.2, estimatedCredit: 0, pensionRemaining: 6000000, combinedRemaining: 9000000, isaRemaining: 20000000, note: '' },
       searchQuery: '',
       includePast: false,
+      agendaMode: '14d',
       syncedAt: ''
     };
 
@@ -1262,16 +1208,17 @@
     // =========================================================================
     function renderCalendarView() {
       const m1 = state.months[0], m2 = state.months[1];
-      document.getElementById('header-range-label').textContent = `(${m1.year}.${String(m1.month).padStart(2, '0')}~${m2.year}.${String(m2.month).padStart(2, '0')})`;
+      const curM = state.months.find((m) => m.key === state.currentMonthKey) || m1;
+      document.getElementById('header-range-label').textContent = `(${curM.year}.${String(curM.month).padStart(2, '0')})`;
 
-      // Calendar Chips (순수 Google 캘린더만 표시)
+      // Calendar Filter Chips (순수 Google 캘린더만)
       const chipWrap = document.getElementById('calendar-chips');
       const countMap = {};
       state.events.forEach((e) => { countMap[e.calendarId] = (countMap[e.calendarId] || 0) + 1; });
       chipWrap.innerHTML = state.calendars.map((c) => {
         const active = state.activeCalendarIds.has(c.id);
-        return `<button type="button" data-cal-id="${escapeHtml(c.id)}" class="chip-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border bg-white border-slate-200 text-slate-700 ${active ? 'is-active' : ''}">
-          <span class="w-2 h-2 rounded-full" style="background-color:${escapeHtml(c.color)}"></span>${escapeHtml(c.name)} <span class="text-slate-400">${countMap[c.id] || 0}</span>
+        return `<button type="button" data-cal-id="${escapeHtml(c.id)}" class="chip-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border bg-white border-slate-200 text-slate-700 ${active ? 'is-active' : ''}">
+          <span class="w-2 h-2 rounded-full" style="background-color:${escapeHtml(c.color)}"></span><span class="truncate max-w-[130px]">${escapeHtml(c.name)}</span>
         </button>`;
       }).join('');
       chipWrap.querySelectorAll('[data-cal-id]').forEach((b) => {
@@ -1286,74 +1233,69 @@
       const filteredEvents = state.events.filter((e) => {
         if (!state.activeCalendarIds.has(e.calendarId)) return false;
         if (!q) return true;
-        return (e.title || '').toLowerCase().includes(q) || (e.location || '').toLowerCase().includes(q) || (e.calendarName || '').toLowerCase().includes(q);
+        return (e.title || '').toLowerCase().includes(q)
+          || (e.location || '').toLowerCase().includes(q)
+          || (e.calendarName || '').toLowerCase().includes(q)
+          || (e.description || '').toLowerCase().includes(q);
       });
 
-      // KPIs (순수 캘린더 일정 기준)
-      const upcoming = filteredEvents.filter((e) => !e.isReadOnly && e.startDate > state.todayStr);
+      // Top Slim Next-Up D-Day Pill
+      const upcomingAny = filteredEvents
+        .filter((e) => e.endDate >= state.todayStr)
+        .sort((a, b) => a.startDate.localeCompare(b.startDate));
+      const nextPrimary = upcomingAny.find((e) => !e.isReadOnly) || upcomingAny[0];
       const jumpBtn = document.getElementById('btn-jump-next');
-      if (upcoming.length) {
-        document.getElementById('kpi-dday-badge').textContent = formatDDay(diffDays(upcoming[0].startDate));
-        document.getElementById('kpi-dday-title').textContent = upcoming[0].title;
-        document.getElementById('kpi-dday-sub').textContent = upcoming[1] ? `다음: ${upcoming[1].title.slice(0, 12)} (${formatDDay(diffDays(upcoming[1].startDate))})` : formatShortDate(upcoming[0].startDate);
-        jumpBtn.classList.remove('hidden');
-        jumpBtn.onclick = () => jumpToDate(upcoming[0].startDate);
+      if (nextPrimary) {
+        const dDiff = diffDays(nextPrimary.startDate);
+        document.getElementById('kpi-dday-badge').textContent = dDiff <= 0 ? 'D-0' : `D-${dDiff}`;
+        document.getElementById('kpi-dday-title').textContent = nextPrimary.title;
+        jumpBtn.onclick = () => jumpToDate(nextPrimary.startDate < state.todayStr ? state.todayStr : nextPrimary.startDate);
       } else {
         document.getElementById('kpi-dday-badge').textContent = '-';
         document.getElementById('kpi-dday-title').textContent = '예정 일정 없음';
-        document.getElementById('kpi-dday-sub').textContent = '새 일정을 추가해 보세요';
-        jumpBtn.classList.add('hidden');
+        jumpBtn.onclick = null;
       }
 
-      const dayCounts = {};
-      filteredEvents.forEach((e) => {
-        dayCounts[e.startDate] = (dayCounts[e.startDate] || 0) + 1;
-      });
-      const busiest = Object.entries(dayCounts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
-      if (busiest) {
-        document.getElementById('kpi-busy-day').textContent = `${formatShortDate(busiest[0])} (${busiest[1]}건)`;
-        document.getElementById('kpi-busy-sub').textContent = `총 ${filteredEvents.length}건`;
-      } else {
-        document.getElementById('kpi-busy-day').textContent = '일정 없음';
-        document.getElementById('kpi-busy-sub').textContent = '총 0건';
-      }
-
-      state.months.forEach((m, idx) => {
-        const list = filteredEvents.filter((e) => e.startDate.startsWith(m.key) || e.endDate.startsWith(m.key));
-        const p = idx === 0 ? 'm1' : 'm2';
-        document.getElementById(`kpi-${p}-label`).textContent = `${m.label} 일정`;
-        document.getElementById(`kpi-${p}-total`).textContent = list.length;
-        document.getElementById(`kpi-${p}-breakdown`).textContent = `내 일정 ${list.filter((e) => !e.isReadOnly).length}건 · 읽기전용 ${list.filter((e) => e.isReadOnly).length}건`;
-      });
-
-      // Calendar Grid (순수 Google 캘린더 일정만)
-      const curM = state.months.find((m) => m.key === state.currentMonthKey) || m1;
+      // Left Panel: Clean 1-Month Calendar Grid (compact dot style)
       document.getElementById('calendar-month-title').textContent = curM.label;
       const curMEvents = filteredEvents.filter((e) => e.startDate.startsWith(curM.key) || e.endDate.startsWith(curM.key));
-      document.getElementById('calendar-month-badge').textContent = `일정 ${curMEvents.length}건`;
-      document.getElementById('btn-prev-month').disabled = state.currentMonthKey === m1.key;
-      document.getElementById('btn-next-month').disabled = state.currentMonthKey === m2.key;
+      const holidayCnt = curMEvents.filter((e) => e.isReadOnly).length;
+      document.getElementById('calendar-month-badge').textContent =
+        `${curM.month}월 일정 ${curMEvents.length}건` + (holidayCnt ? ` (휴일·구독 ${holidayCnt}건)` : '');
 
       const firstDow = new Date(curM.year, curM.month - 1, 1).getDay();
       const cells = [];
-      for (let i = 0; i < firstDow; i++) cells.push(`<div class="is-empty min-h-[72px] sm:min-h-[88px] rounded-xl bg-slate-50/50"></div>`);
+      for (let i = 0; i < firstDow; i++) cells.push(`<div class="h-12 sm:h-14"></div>`);
       for (let d = 1; d <= curM.days; d++) {
         const ds = `${curM.key}-${String(d).padStart(2, '0')}`;
         const dow = (firstDow + d - 1) % 7;
         const dEvents = filteredEvents.filter((e) => e.startDate <= ds && ds <= e.endDate);
         const isToday = ds === state.todayStr;
+        const isPast = ds < state.todayStr;
         const isSel = ds === state.selectedDate;
-        const numColor = dow === 0 ? 'text-rose-600' : dow === 6 ? 'text-blue-600' : 'text-slate-700';
-
-        const evBadges = dEvents.slice(0, 3).map((e) => {
-          const c = getCalendarById(e.calendarId);
-          return `<div class="hidden sm:flex items-center gap-1 px-1 py-0.5 rounded text-[10px] font-medium truncate border" style="background:${escapeHtml(c.color)}18;border-color:${escapeHtml(c.color)}44"><span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${escapeHtml(c.color)}"></span><span class="truncate">${escapeHtml(e.title)}</span></div>`;
-        }).join('');
-        const mobileDots = `<div class="flex sm:hidden flex-wrap gap-0.5 justify-center mt-1">${dEvents.slice(0, 4).map((e) => `<span class="w-1.5 h-1.5 rounded-full" style="background:${escapeHtml(getCalendarById(e.calendarId).color)}"></span>`).join('')}</div>`;
-
-        cells.push(`<button type="button" data-date="${ds}" class="calendar-cell min-h-[72px] sm:min-h-[88px] rounded-xl p-1.5 border text-left flex flex-col gap-0.5 ${isSel ? 'is-selected' : isToday ? 'border-indigo-300 bg-indigo-50/30' : 'border-slate-200/70 bg-white'}">
-          <span class="inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-semibold ${isToday ? 'bg-indigo-600 text-white' : numColor}">${d}</span>
-          <div class="w-full space-y-0.5 overflow-hidden">${evBadges}${mobileDots}</div>
+        const uniqueColors = Array.from(new Set(dEvents.map((e) => getCalendarById(e.calendarId).color))).slice(0, 3);
+        const dots = uniqueColors.length
+          ? `<div class="flex items-center justify-center gap-0.5 mt-0.5">${uniqueColors.map((col) => `<span class="w-1.5 h-1.5 rounded-full" style="background:${escapeHtml(col)}"></span>`).join('')}</div>`
+          : `<div class="h-2"></div>`;
+        const numCls = isToday
+          ? 'bg-indigo-600 text-white font-bold shadow-sm'
+          : isPast
+            ? 'text-slate-300 font-medium'
+            : dow === 0
+              ? 'text-rose-600 font-semibold'
+              : dow === 6
+                ? 'text-blue-600 font-semibold'
+                : 'text-slate-700 font-semibold';
+        const cellCls = isSel
+          ? 'border-indigo-500 ring-2 ring-indigo-500/20 bg-indigo-50/40'
+          : isToday
+            ? 'border-indigo-200 bg-indigo-50/20 hover:bg-indigo-50/40'
+            : isPast
+              ? 'border-transparent hover:bg-slate-50'
+              : 'border-slate-100 hover:border-slate-300 hover:bg-slate-50';
+        cells.push(`<button type="button" data-date="${ds}" class="h-12 sm:h-14 rounded-xl border flex flex-col items-center justify-center transition ${cellCls}">
+          <span class="w-7 h-7 rounded-full inline-flex items-center justify-center text-xs ${numCls}">${d}</span>
+          ${dots}
         </button>`);
       }
       const grid = document.getElementById('calendar-grid');
@@ -1362,25 +1304,33 @@
         b.addEventListener('click', () => { state.selectedDate = b.dataset.date; renderCalendarView(); });
       });
 
-      // Selected Date Detail (순수 Google 캘린더 일정만)
+      // Right Panel Top: Selected Date Card
       const ds = state.selectedDate;
       const dEvents = filteredEvents.filter((e) => e.startDate <= ds && ds <= e.endDate);
       document.getElementById('detail-date-title').textContent = formatFullDate(ds);
-      document.getElementById('detail-date-subtitle').textContent = `일정 ${dEvents.length}건`;
+      document.getElementById('detail-date-subtitle').textContent = dEvents.length ? `일정 ${dEvents.length}건` : '일정 없음';
 
       const detailEl = document.getElementById('detail-events-list');
       if (!dEvents.length) {
-        detailEl.innerHTML = `<div class="py-10 text-center text-xs text-slate-400 bg-slate-50 border border-dashed border-slate-200 rounded-xl">등록된 일정이 없습니다.</div>`;
+        detailEl.innerHTML = `<div class="py-6 text-center text-xs text-slate-400 bg-slate-50 border border-dashed border-slate-200 rounded-xl">등록된 일정이 없습니다.</div>`;
       } else {
         detailEl.innerHTML = dEvents.map((ev) => {
           const cal = getCalendarById(ev.calendarId);
-          return `<div class="rounded-xl border border-slate-200 bg-slate-50/60 p-3 space-y-1.5">
-            <div class="flex items-center justify-between text-[11px]"><span class="font-semibold" style="color:${escapeHtml(cal.color)}">${escapeHtml(ev.calendarName)}</span>${ev.isReadOnly ? '<span class="text-slate-400">읽기 전용</span>' : ''}</div>
-            <p class="text-sm font-bold text-slate-900">${escapeHtml(ev.title)}</p>
-            <p class="text-xs text-slate-500">${ev.isAllDay ? '종일' : `${ev.startTime}~${ev.endTime}`}${ev.location ? ' · ' + escapeHtml(ev.location) : ''}</p>
-            ${ev.isReadOnly ? '' : `<div class="flex justify-end gap-1.5 pt-1">
-              <button type="button" data-edit="${escapeHtml(ev.id)}" data-cal="${escapeHtml(ev.calendarId)}" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white border border-slate-200">수정</button>
-              <button type="button" data-del="${escapeHtml(ev.id)}" data-cal="${escapeHtml(ev.calendarId)}" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-rose-50 text-rose-600">삭제</button>
+          return `<div class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/60">
+            <div class="w-1 self-stretch rounded-full shrink-0" style="background:${escapeHtml(cal.color)}"></div>
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span class="px-1.5 py-0.5 rounded font-semibold" style="background:${escapeHtml(cal.color)}18;color:${escapeHtml(cal.color)}">${escapeHtml(ev.calendarName)}</span>
+                <span class="text-slate-500 font-medium">${ev.isAllDay ? '종일' : `${escapeHtml(ev.startTime)}~${escapeHtml(ev.endTime)}`}</span>
+                ${ev.isReadOnly ? '<span class="text-slate-400">읽기 전용</span>' : ''}
+              </div>
+              <p class="text-sm font-bold text-slate-900">${escapeHtml(ev.title)}</p>
+              ${ev.location ? `<p class="text-xs text-slate-500 flex items-center gap-1"><i data-lucide="map-pin" class="w-3 h-3 shrink-0"></i><span class="truncate">${escapeHtml(ev.location)}</span></p>` : ''}
+              ${ev.description ? `<p class="text-xs text-slate-500 line-clamp-2">${escapeHtml(ev.description)}</p>` : ''}
+            </div>
+            ${ev.isReadOnly ? '' : `<div class="flex items-center gap-1 shrink-0">
+              <button type="button" data-edit="${escapeHtml(ev.id)}" data-cal="${escapeHtml(ev.calendarId)}" class="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-indigo-600"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+              <button type="button" data-del="${escapeHtml(ev.id)}" data-cal="${escapeHtml(ev.calendarId)}" class="p-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 hover:bg-rose-100"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
             </div>`}
           </div>`;
         }).join('');
@@ -1399,34 +1349,75 @@
         }));
       }
 
-      // Pure Calendar Timeline
-      const combined = filteredEvents
-        .map((e) => ({ date: e.startDate, title: e.title, sub: e.calendarName, color: getCalendarById(e.calendarId).color, time: e.isAllDay ? '종일' : `${e.startTime}~${e.endTime}` }))
-        .filter((x) => state.includePast || x.date >= state.todayStr)
-        .sort((a, b) => a.date.localeCompare(b.date));
-
-      document.getElementById('timeline-count-badge').textContent = `${combined.length}건`;
-      document.getElementById('timeline-list').innerHTML = combined.length
-        ? combined.map((x) => `<div data-jump="${x.date}" class="flex items-center gap-3 p-3.5 rounded-xl border border-slate-200 bg-white hover:border-slate-300 cursor-pointer">
-            <div class="w-20 shrink-0"><div class="text-xs font-bold text-slate-700">${formatShortDate(x.date)}</div><div class="text-[10px] font-semibold text-indigo-600">${formatDDay(diffDays(x.date))}</div></div>
-            <div class="w-1 h-9 rounded-full shrink-0" style="background:${escapeHtml(x.color)}"></div>
-            <div class="min-w-0 flex-1"><p class="text-sm font-bold text-slate-900 truncate">${escapeHtml(x.title)}</p><p class="text-xs text-slate-500 truncate">${escapeHtml(x.sub)} · ${escapeHtml(x.time)}</p></div>
-          </div>`).join('')
-        : `<div class="py-10 text-center text-xs text-slate-400 bg-slate-50 border border-dashed border-slate-200 rounded-xl">표시할 일정이 없습니다.</div>`;
-      document.getElementById('timeline-list').querySelectorAll('[data-jump]').forEach((el) => el.addEventListener('click', () => jumpToDate(el.dataset.jump)));
-
-      // Weekday Chart
-      const wd = [0, 0, 0, 0, 0, 0, 0];
-      filteredEvents.forEach((e) => {
-        const d = parseDate(e.startDate).getDay();
-        wd[d === 0 ? 6 : d - 1]++;
+      // Right Panel Main: Grouped Agenda Timeline (향후 14일 / 전체 월)
+      document.querySelectorAll('.agenda-mode-btn').forEach((btn) => {
+        const active = btn.dataset.agendaMode === state.agendaMode;
+        btn.className = active
+          ? 'agenda-mode-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-indigo-700 shadow-sm'
+          : 'agenda-mode-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-500 hover:text-slate-700';
       });
-      if (weekdayChart) weekdayChart.destroy();
-      weekdayChart = new Chart(document.getElementById('chart-weekday'), {
-        type: 'bar',
-        data: { labels: WEEKDAYS_MON_FIRST, datasets: [{ data: wd, backgroundColor: wd.map((_, i) => i === 5 ? '#3b82f6' : i === 6 ? '#f43f5e' : '#6366f1'), borderRadius: 6 }] },
-        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { stepSize: 1, precision: 0 } }, x: { grid: { display: false } } }, plugins: { legend: { display: false } } }
+      const agendaTitleEl = document.getElementById('agenda-title');
+      if (state.agendaMode === '14d') {
+        agendaTitleEl.innerHTML = `<i data-lucide="calendar-clock" class="w-4 h-4 text-indigo-600"></i> 다가오는 일정 (향후 14일)`;
+      } else {
+        agendaTitleEl.innerHTML = `<i data-lucide="calendar-days" class="w-4 h-4 text-indigo-600"></i> ${curM.label} 전체 일정`;
+      }
+
+      const end14Dt = parseDate(state.todayStr);
+      end14Dt.setDate(end14Dt.getDate() + 14);
+      const end14Str = formatDateStr(end14Dt);
+
+      const agendaEvents = filteredEvents
+        .filter((e) => state.agendaMode === '14d'
+          ? (e.startDate <= end14Str && e.endDate >= state.todayStr)
+          : (e.startDate.startsWith(curM.key) || e.endDate.startsWith(curM.key)))
+        .sort((a, b) => a.startDate.localeCompare(b.startDate) || (a.startTime || '').localeCompare(b.startTime || ''));
+
+      document.getElementById('timeline-count-badge').textContent = `${agendaEvents.length}건`;
+
+      const groups = {};
+      agendaEvents.forEach((ev) => {
+        const key = (state.agendaMode === '14d' && ev.startDate < state.todayStr) ? state.todayStr : ev.startDate;
+        if (!groups[key]) groups[key] = [];
+        groups[key].push(ev);
       });
+      const groupKeys = Object.keys(groups).sort();
+
+      const timelineEl = document.getElementById('timeline-list');
+      if (!groupKeys.length) {
+        timelineEl.innerHTML = `<div class="py-10 text-center text-xs text-slate-400 bg-slate-50 border border-dashed border-slate-200 rounded-xl">${state.agendaMode === '14d' ? '향후 14일 내 예정된 일정이 없습니다.' : `${curM.label}에 등록된 일정이 없습니다.`}</div>`;
+      } else {
+        timelineEl.innerHTML = groupKeys.map((gDate) => {
+          const dd = diffDays(gDate);
+          const dayLabel = dd === 0
+            ? `오늘 · ${formatShortDate(gDate)}`
+            : dd === 1
+              ? `내일 · ${formatShortDate(gDate)}`
+              : `${formatShortDate(gDate)} · ${formatDDay(dd)}`;
+          const rows = groups[gDate].map((ev) => {
+            const cal = getCalendarById(ev.calendarId);
+            const evD = diffDays(ev.startDate);
+            const badge = evD === 0 ? '오늘' : (evD > 0 ? `D-${evD}` : `진행중`);
+            return `<button type="button" data-jump="${ev.startDate < state.todayStr && state.agendaMode === '14d' ? state.todayStr : ev.startDate}" class="w-full text-left flex items-center gap-3 p-3 rounded-xl border border-slate-200/80 bg-white hover:border-indigo-300 hover:bg-indigo-50/20 transition">
+              <div class="w-16 shrink-0 text-[11px] font-semibold text-slate-500 text-right">${ev.isAllDay ? '종일' : escapeHtml(ev.startTime || '')}</div>
+              <div class="w-1 h-9 rounded-full shrink-0" style="background:${escapeHtml(cal.color)}"></div>
+              <div class="min-w-0 flex-1">
+                <p class="text-sm font-bold text-slate-900 truncate">${escapeHtml(ev.title)}</p>
+                <p class="text-[11px] text-slate-500 truncate">${escapeHtml(ev.calendarName)}${ev.location ? ' · ' + escapeHtml(ev.location) : ''}</p>
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${evD <= 0 ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}">${badge}</span>
+            </button>`;
+          }).join('');
+          return `<div class="space-y-1.5">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold ${dd === 0 ? 'text-indigo-700' : 'text-slate-600'}">${dayLabel}</span>
+              <span class="flex-1 h-px bg-slate-100"></span>
+            </div>
+            <div class="space-y-1.5">${rows}</div>
+          </div>`;
+        }).join('');
+        timelineEl.querySelectorAll('[data-jump]').forEach((el) => el.addEventListener('click', () => jumpToDate(el.dataset.jump)));
+      }
 
       if (window.lucide) lucide.createIcons();
     }
@@ -1573,7 +1564,7 @@
                     : `${y}년 ${formatKRW(r.amount)} (연납 · 월고정비 별도)`)
                 : (isMissing ? '금액 입력 필요' : formatKRW(r.amount) + (r.cycle === 'annual' ? ` (월 환산 ${formatKRW(Math.round(r.amount / 12))})` : ''))
             }</p>
-            ${r.isVariableAnnual ? `<p class="text-[10px] text-slate-500">2025년 657,720원 → 2026년 348,080원 (-309,640원) · <button type="button" data-open-ins="1" class="underline text-indigo-600 font-semibold">연도별 금액 입력</button></p>` : ''}
+            ${r.isVariableAnnual ? `<p class="text-[10px] text-slate-500">${(hist[String(y - 1)] > 0 && hist[String(y)] > 0) ? `${y - 1}년 ${formatKRW(hist[String(y - 1)])} → ${y}년 ${formatKRW(hist[String(y)])} · ` : ''}<button type="button" data-open-ins="1" class="underline text-indigo-600 font-semibold">연도별 금액 입력</button></p>` : ''}
             ${r.isStepUp ? `<p class="text-[11px] text-slate-500">최초 ${formatKRW(r.initialLoan)} / 잔액 ${formatKRW(r.remainingBalance)} · 월 +1,522원 체증식</p><p class="text-[10px] text-slate-400">${escapeHtml(r.caveat)}</p>` : ''}
           </div>
           <div class="flex items-center gap-1 shrink-0">
@@ -1780,10 +1771,7 @@
 
       listEl.innerHTML = sectionsHtml || `<div class="py-10 text-center text-xs text-slate-400 bg-white border border-dashed border-slate-200 rounded-2xl">해당 상태의 정비 항목이 없습니다.</div>`;
 
-      listEl.querySelectorAll('[data-open-ins]').forEach((btn) => btn.addEventListener('click', () => {
-        if (typeof openInsuranceModal === 'function') openInsuranceModal();
-        else document.querySelector('#view-vehicle [data-open-ins="1"]')?.click();
-      }));
+      // [data-open-ins]는 문서 위임 리스너(openInsModal)에서 일괄 처리
 
       listEl.querySelectorAll('[data-veh-done]').forEach((btn) => btn.addEventListener('click', () => {
         const it = state.vehicleItems.find((x) => x.id === btn.dataset.vehDone);
@@ -2591,9 +2579,21 @@
           .catch((err) => { setSyncing(false); showToast(err.message, 'error'); });
       });
 
-      // Month & Window nav
-      document.getElementById('btn-prev-month').addEventListener('click', () => { state.currentMonthKey = state.months[0].key; renderCalendarView(); });
-      document.getElementById('btn-next-month').addEventListener('click', () => { state.currentMonthKey = state.months[1].key; renderCalendarView(); });
+      // Month & Agenda nav (1-month step, fetches 2-month window so 14-day lookahead is always complete)
+      document.getElementById('btn-prev-month').addEventListener('click', () => {
+        const [y, m] = state.currentMonthKey.split('-').map(Number);
+        const prevM = shiftMonth(y, m, -1);
+        state.months = [prevM, shiftMonth(prevM.year, prevM.month, 1)];
+        state.currentMonthKey = prevM.key;
+        fetchAll();
+      });
+      document.getElementById('btn-next-month').addEventListener('click', () => {
+        const [y, m] = state.currentMonthKey.split('-').map(Number);
+        const nextM = shiftMonth(y, m, 1);
+        state.months = [nextM, shiftMonth(nextM.year, nextM.month, 1)];
+        state.currentMonthKey = nextM.key;
+        fetchAll();
+      });
       document.getElementById('btn-cal-today').addEventListener('click', () => {
         const t = parseDate(state.todayStr);
         const m1 = getMonthMeta(t.getFullYear(), t.getMonth() + 1);
@@ -2602,19 +2602,10 @@
         state.selectedDate = state.todayStr;
         fetchAll();
       });
-      document.getElementById('btn-window-today').addEventListener('click', () => document.getElementById('btn-cal-today').click());
-      document.getElementById('btn-window-prev').addEventListener('click', () => {
-        const m1 = shiftMonth(state.months[0].year, state.months[0].month, -2);
-        state.months = [m1, shiftMonth(m1.year, m1.month, 1)];
-        state.currentMonthKey = m1.key;
-        fetchAll();
-      });
-      document.getElementById('btn-window-next').addEventListener('click', () => {
-        const m1 = shiftMonth(state.months[0].year, state.months[0].month, 2);
-        state.months = [m1, shiftMonth(m1.year, m1.month, 1)];
-        state.currentMonthKey = m1.key;
-        fetchAll();
-      });
+      document.querySelectorAll('.agenda-mode-btn').forEach((btn) => btn.addEventListener('click', () => {
+        state.agendaMode = btn.dataset.agendaMode;
+        renderCalendarView();
+      }));
 
       // Budget month nav
       document.getElementById('btn-budget-prev').addEventListener('click', () => {
@@ -2645,7 +2636,6 @@
       const si = document.getElementById('search-input'), sc = document.getElementById('btn-clear-search');
       si.addEventListener('input', () => { state.searchQuery = si.value; sc.classList.toggle('hidden', !si.value); renderCalendarView(); });
       sc.addEventListener('click', () => { si.value = ''; state.searchQuery = ''; sc.classList.add('hidden'); renderCalendarView(); });
-      document.getElementById('toggle-include-past').addEventListener('change', (e) => { state.includePast = e.target.checked; renderCalendarView(); });
 
 
       // Vehicle bindings
