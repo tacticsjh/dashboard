@@ -473,34 +473,94 @@
         </div>
       </section>
 
-      <!-- KR vs US Subtotals -->
-      <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div id="inv-card-kr" class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm space-y-2">
-          <div class="flex items-center justify-between">
-            <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
-              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">국장 (KR)</span>
-              <span id="inv-kr-weight" class="text-xs font-semibold text-slate-500">비중 0%</span>
-            </h3>
-            <span id="inv-kr-count" class="text-xs text-slate-400">0종목</span>
+      <!-- 5 Account/Market Bucket Subtotals -->
+      <section id="inv-bucket-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3"></section>
+
+      <!-- Annual Tax Credit & Contribution Limit Tracker -->
+      <section id="inv-tax-limit-card" class="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <h3 class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600"></i>
+                연간 세액공제 · 납입 한도
+              </h3>
+              <span id="tax-year-badge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-900 text-white">2026년</span>
+            </div>
+            <p class="text-[11px] text-slate-500">연금계좌 총 납입한도 1,800만 원 · ISA 총 1억 원(미사용 한도 이월 가능, 만기 60일 내 연금 전환 시 추가 10% 최대 300만 원 공제)</p>
           </div>
-          <div class="grid grid-cols-3 gap-2 pt-1 text-xs">
-            <div><div class="text-slate-400">원금</div><div id="inv-kr-buy" class="font-bold text-slate-800 mt-0.5">₩0</div></div>
-            <div><div class="text-slate-400">평가액</div><div id="inv-kr-eval" class="font-bold text-slate-900 mt-0.5">₩0</div></div>
-            <div><div class="text-slate-400">손익 (수익률)</div><div id="inv-kr-profit" class="font-bold text-slate-700 mt-0.5">₩0 (0.00%)</div></div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex bg-slate-100 p-0.5 rounded-lg" role="group" aria-label="세액공제율 선택">
+              <button type="button" data-tax-rate="13.2" class="tax-rate-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-sm">5,500만 초과 (13.2%)</button>
+              <button type="button" data-tax-rate="16.5" class="tax-rate-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-500">5,500만 이하 (16.5%)</button>
+            </div>
+            <button id="btn-open-tax-modal" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50">
+              <i data-lucide="pencil" class="w-3.5 h-3.5"></i> 납입액 수정
+            </button>
           </div>
         </div>
-        <div id="inv-card-us" class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm space-y-2">
-          <div class="flex items-center justify-between">
-            <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
-              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">미장 (US)</span>
-              <span id="inv-us-weight" class="text-xs font-semibold text-slate-500">비중 0%</span>
-            </h3>
-            <span id="inv-us-count" class="text-xs text-slate-400">0종목</span>
+
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-4 items-stretch">
+          <div class="lg:col-span-3 grid grid-cols-1 md:grid-cols-3 gap-3.5">
+            <!-- 신연금저축 (600만) -->
+            <div class="rounded-xl border border-violet-200/80 bg-violet-50/40 p-3.5 space-y-2">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-xs font-bold text-violet-900">신연금저축</span>
+                <span id="tax-pension-rem" class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-white text-violet-700 border border-violet-200">남은 한도 ₩6,000,000</span>
+              </div>
+              <div class="flex items-baseline justify-between text-xs">
+                <span id="tax-pension-paid" class="font-bold text-slate-900">₩0</span>
+                <span class="text-slate-400">/ 600만 원</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-violet-100 overflow-hidden">
+                <div id="tax-pension-bar" class="h-full bg-violet-500 rounded-full transition-all" style="width:0%"></div>
+              </div>
+              <p id="tax-pension-pct" class="text-[10px] text-slate-500 text-right">달성률 0.0%</p>
+            </div>
+
+            <!-- 연금저축+IRP 합산 (900만) -->
+            <div class="rounded-xl border border-sky-200/80 bg-sky-50/40 p-3.5 space-y-2">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-xs font-bold text-sky-900">연금저축 + IRP 합산</span>
+                <span id="tax-comb-rem" class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-white text-sky-700 border border-sky-200">남은 한도 ₩9,000,000</span>
+              </div>
+              <div class="flex items-baseline justify-between text-xs">
+                <span id="tax-comb-paid" class="font-bold text-slate-900">₩0</span>
+                <span class="text-slate-400">/ 900만 원</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-sky-100 overflow-hidden">
+                <div id="tax-comb-bar" class="h-full bg-sky-500 rounded-full transition-all" style="width:0%"></div>
+              </div>
+              <p id="tax-comb-sub" class="text-[10px] text-slate-500 text-right">IRP 납입 ₩0 · 달성률 0.0%</p>
+            </div>
+
+            <!-- ISA (2,000만) -->
+            <div class="rounded-xl border border-amber-200/80 bg-amber-50/40 p-3.5 space-y-2">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-xs font-bold text-amber-900">ISA (중개형)</span>
+                <span id="tax-isa-rem" class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-white text-amber-700 border border-amber-200">남은 한도 ₩20,000,000</span>
+              </div>
+              <div class="flex items-baseline justify-between text-xs">
+                <span id="tax-isa-paid" class="font-bold text-slate-900">₩0</span>
+                <span class="text-slate-400">/ 2,000만 원</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-amber-100 overflow-hidden">
+                <div id="tax-isa-bar" class="h-full bg-amber-500 rounded-full transition-all" style="width:0%"></div>
+              </div>
+              <p id="tax-isa-pct" class="text-[10px] text-slate-500 text-right">달성률 0.0%</p>
+            </div>
           </div>
-          <div class="grid grid-cols-3 gap-2 pt-1 text-xs">
-            <div><div class="text-slate-400">원금 (KRW)</div><div id="inv-us-buy" class="font-bold text-slate-800 mt-0.5">₩0</div></div>
-            <div><div class="text-slate-400">평가액 (KRW)</div><div id="inv-us-eval" class="font-bold text-slate-900 mt-0.5">₩0</div></div>
-            <div><div class="text-slate-400">손익 (수익률)</div><div id="inv-us-profit" class="font-bold text-slate-700 mt-0.5">₩0 (0.00%)</div></div>
+
+          <!-- Estimated Tax Credit Highlight -->
+          <div class="rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white p-4 flex flex-col justify-between">
+            <div>
+              <p class="text-[11px] font-medium text-emerald-100">예상 세액공제 환급액</p>
+              <p id="tax-credit-est" class="mt-1.5 text-2xl font-bold tracking-tight">₩0</p>
+            </div>
+            <div class="mt-2 pt-2 border-t border-white/15 space-y-0.5 text-[10px] text-emerald-50">
+              <p id="tax-credit-basis">공제대상 ₩0 × 13.2%</p>
+              <p id="tax-credit-note" class="text-emerald-100/90 truncate">납입액을 입력하면 자동 계산됩니다.</p>
+            </div>
           </div>
         </div>
       </section>
@@ -511,6 +571,9 @@
           <button type="button" data-inv-filter="all" class="inv-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white border border-slate-900">전체</button>
           <button type="button" data-inv-filter="국장" class="inv-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">국장</button>
           <button type="button" data-inv-filter="미장" class="inv-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">미장</button>
+          <button type="button" data-inv-filter="퇴직연금/IRP" class="inv-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200">퇴직연금/IRP</button>
+          <button type="button" data-inv-filter="신연금저축" class="inv-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-violet-50 text-violet-700 border border-violet-200">신연금저축</button>
+          <button type="button" data-inv-filter="ISA" class="inv-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">ISA</button>
         </div>
         <button id="btn-open-inv-add" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs sm:text-sm font-semibold hover:bg-indigo-700 shadow-sm">
           <i data-lucide="plus" class="w-4 h-4"></i> 종목 추가
@@ -520,9 +583,15 @@
       <!-- Portfolio Chart + Holdings -->
       <section class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         <div class="xl:col-span-4 bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-sm space-y-3">
-          <div>
-            <h3 class="text-base font-bold text-slate-900">포트폴리오 비중</h3>
-            <p class="text-xs text-slate-500">평가금액(KRW) 기준</p>
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">포트폴리오 비중</h3>
+              <p class="text-xs text-slate-500">평가금액(KRW) 기준</p>
+            </div>
+            <div class="inline-flex bg-slate-100 p-0.5 rounded-lg shrink-0">
+              <button type="button" data-inv-chart-mode="bucket" class="inv-chart-mode-btn px-2 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-sm">계좌·시장별</button>
+              <button type="button" data-inv-chart-mode="item" class="inv-chart-mode-btn px-2 py-1 rounded-md text-[11px] font-medium text-slate-500">종목별</button>
+            </div>
           </div>
           <div class="relative h-60"><canvas id="chart-invest"></canvas></div>
           <div id="chart-invest-empty" class="hidden py-12 text-center text-xs text-slate-400">보유 종목을 추가하면 비중 차트가 표시됩니다.</div>
@@ -829,6 +898,8 @@
       vehicleFilter: 'all',
       investmentData: { fxRate: 0, fxMode: 'auto', fxSource: 'auto', items: [], summary: { kr: { count: 0, buyKRW: 0, evalKRW: 0, profitKRW: 0, returnPct: 0, weightPct: 0 }, us: { count: 0, buyKRW: 0, evalKRW: 0, profitKRW: 0, returnPct: 0, weightPct: 0 }, total: { count: 0, buyKRW: 0, evalKRW: 0, profitKRW: 0, returnPct: 0, weightPct: 0 } } },
       investFilter: 'all',
+      investChartMode: 'bucket',
+      taxLimitData: { year: new Date().getFullYear(), pensionPaid: 0, irpPaid: 0, isaPaid: 0, combinedPaid: 0, pensionDeductible: 0, combinedDeductible: 0, taxRate: 13.2, estimatedCredit: 0, pensionRemaining: 6000000, combinedRemaining: 9000000, isaRemaining: 20000000, note: '' },
       searchQuery: '',
       includePast: false,
       syncedAt: ''
@@ -1050,7 +1121,11 @@
         state.recurringSource = recData.source || '';
 
         if (bundle.budgetData) state.budgetData = bundle.budgetData;
-        if (bundle.investmentData) state.investmentData = bundle.investmentData;
+        if (bundle.investmentData) {
+          state.investmentData = bundle.investmentData;
+          if (bundle.investmentData.taxLimitData) state.taxLimitData = bundle.investmentData.taxLimitData;
+        }
+        if (bundle.taxLimitData) state.taxLimitData = bundle.taxLimitData;
         if (bundle.vehicleData) {
           state.vehicleMeta = bundle.vehicleData.meta || state.vehicleMeta;
           state.vehicleItems = bundle.vehicleData.items || [];
@@ -1662,25 +1737,86 @@
       document.getElementById('inv-modal').classList.remove('hidden');
     }
 
+    const INVEST_BUCKET_META = [
+      { key: '국장', label: '국장', sub: '종합위탁 국내', color: '#4f46e5', pill: 'bg-indigo-50 text-indigo-700 border-indigo-200', ring: 'border-indigo-300 ring-1 ring-indigo-200' },
+      { key: '미장', label: '미장', sub: '종합위탁 해외 (USD)', color: '#10b981', pill: 'bg-emerald-50 text-emerald-700 border-emerald-200', ring: 'border-emerald-300 ring-1 ring-emerald-200' },
+      { key: '퇴직연금/IRP', label: '퇴직연금/IRP', sub: '연금 · IRP', color: '#0ea5e9', pill: 'bg-sky-50 text-sky-700 border-sky-200', ring: 'border-sky-300 ring-1 ring-sky-200' },
+      { key: '신연금저축', label: '신연금저축', sub: '개인연금저축', color: '#8b5cf6', pill: 'bg-violet-50 text-violet-700 border-violet-200', ring: 'border-violet-300 ring-1 ring-violet-200' },
+      { key: 'ISA', label: 'ISA', sub: '중개형 ISA', color: '#f59e0b', pill: 'bg-amber-50 text-amber-700 border-amber-200', ring: 'border-amber-300 ring-1 ring-amber-200' }
+    ];
+
+    function normalizeBucketClient(raw, note) {
+      const m = String(raw || '').trim();
+      const mu = m.toUpperCase();
+      const n = String(note || '').trim();
+      const nu = n.toUpperCase();
+      if (m === '미장' || mu === 'US') return '미장';
+      if (m === '퇴직연금/IRP' || mu.includes('IRP') || m.includes('퇴직연금')) return '퇴직연금/IRP';
+      if (m === '신연금저축' || m.includes('연금저축')) return '신연금저축';
+      if (mu === 'ISA') return 'ISA';
+      if (nu.includes('IRP') || n.includes('퇴직연금')) return '퇴직연금/IRP';
+      if (n.includes('신연금저축') || n.includes('연금저축')) return '신연금저축';
+      if (nu.includes('ISA')) return 'ISA';
+      return '국장';
+    }
+
     function renderInvestments() {
       const d = state.investmentData || {};
-      const items = d.items || [];
-      const sum = d.summary || { kr: {}, us: {}, total: {} };
-      const tot = sum.total || { count: 0, buyKRW: 0, evalKRW: 0, profitKRW: 0, returnPct: 0, weightPct: 0 };
-      const kr = sum.kr || { count: 0, buyKRW: 0, evalKRW: 0, profitKRW: 0, returnPct: 0, weightPct: 0 };
-      const us = sum.us || { count: 0, buyKRW: 0, evalKRW: 0, profitKRW: 0, returnPct: 0, weightPct: 0 };
+      const rawItems = d.items || [];
+      const items = rawItems.map((it) => ({ ...it, market: normalizeBucketClient(it.market, it.note) }));
+
+      // Build bucket map (prefer server byBucket, fallback compute client-side)
+      const byBucket = {};
+      INVEST_BUCKET_META.forEach((bm) => {
+        byBucket[bm.key] = { count: 0, costKrw: 0, evalKrw: 0, pnlKrw: 0, returnPct: 0, weightPct: 0 };
+      });
+      const tot = { count: 0, costKrw: 0, evalKrw: 0, pnlKrw: 0, returnPct: 0 };
+      if (d.byBucket && Object.keys(d.byBucket).length) {
+        INVEST_BUCKET_META.forEach((bm) => {
+          const src = d.byBucket[bm.key];
+          if (src) {
+            const cost = src.costKrw ?? src.buyKRW ?? 0;
+            const ev = src.evalKrw ?? src.evalKRW ?? 0;
+            const pnl = src.pnlKrw ?? src.profitKRW ?? (ev - cost);
+            byBucket[bm.key] = { count: src.count || 0, costKrw: cost, evalKrw: ev, pnlKrw: pnl, returnPct: src.returnPct || 0, weightPct: src.weightPct || 0 };
+          }
+          tot.count += byBucket[bm.key].count;
+          tot.costKrw += byBucket[bm.key].costKrw;
+          tot.evalKrw += byBucket[bm.key].evalKrw;
+          tot.pnlKrw += byBucket[bm.key].pnlKrw;
+        });
+      } else {
+        items.forEach((it) => {
+          const b = byBucket[it.market] || byBucket['국장'];
+          b.count += 1;
+          b.costKrw += it.buyAmountKRW || 0;
+          b.evalKrw += it.evalAmountKRW || 0;
+          b.pnlKrw += it.profitKRW || 0;
+          tot.count += 1;
+          tot.costKrw += it.buyAmountKRW || 0;
+          tot.evalKrw += it.evalAmountKRW || 0;
+          tot.pnlKrw += it.profitKRW || 0;
+        });
+        INVEST_BUCKET_META.forEach((bm) => {
+          const b = byBucket[bm.key];
+          b.returnPct = b.costKrw > 0 ? Math.round(((b.evalKrw - b.costKrw) / b.costKrw) * 10000) / 100 : 0;
+          b.weightPct = tot.evalKrw > 0 ? Math.round((b.evalKrw / tot.evalKrw) * 1000) / 10 : 0;
+        });
+      }
+      tot.returnPct = tot.costKrw > 0 ? Math.round(((tot.evalKrw - tot.costKrw) / tot.costKrw) * 10000) / 100 : 0;
 
       // 한국 증시 색상 기준: 수익(+) 빨강(rose), 손실(-) 파랑(blue)
       const pnlColor = (val) => val > 0 ? 'text-rose-600' : (val < 0 ? 'text-blue-600' : 'text-slate-700');
       const pnlSign = (val) => val > 0 ? '+' : (val < 0 ? '-' : '');
 
-      document.getElementById('inv-kpi-buy').textContent = formatKRW(tot.buyKRW || 0);
-      document.getElementById('inv-kpi-count').textContent = `보유 ${tot.count || 0}종목 (국장 ${kr.count || 0} · 미장 ${us.count || 0})`;
-      document.getElementById('inv-kpi-eval').textContent = formatKRW(tot.evalKRW || 0);
+      document.getElementById('inv-kpi-buy').textContent = formatKRW(tot.costKrw || 0);
+      const nonEmptyBuckets = INVEST_BUCKET_META.filter((bm) => byBucket[bm.key].count > 0).length;
+      document.getElementById('inv-kpi-count').textContent = `보유 ${tot.count || 0}종목 · ${nonEmptyBuckets}개 계좌/시장`;
+      document.getElementById('inv-kpi-eval').textContent = formatKRW(tot.evalKrw || 0);
 
       const pEl = document.getElementById('inv-kpi-profit');
-      pEl.textContent = `${pnlSign(tot.profitKRW || 0)}${formatKRW(Math.abs(tot.profitKRW || 0))}`;
-      pEl.className = `mt-2 text-2xl font-bold ${pnlColor(tot.profitKRW || 0)}`;
+      pEl.textContent = `${pnlSign(tot.pnlKrw || 0)}${formatKRW(Math.abs(tot.pnlKrw || 0))}`;
+      pEl.className = `mt-2 text-2xl font-bold ${pnlColor(tot.pnlKrw || 0)}`;
 
       const pctEl = document.getElementById('inv-kpi-pct');
       pctEl.textContent = `${pnlSign(tot.returnPct || 0)}${Math.abs(tot.returnPct || 0).toFixed(2)}%`;
@@ -1689,29 +1825,54 @@
       document.getElementById('inv-kpi-fx').textContent = d.fxRate ? `${Number(d.fxRate).toLocaleString('ko-KR', { maximumFractionDigits: 2 })}원` : '-';
       document.getElementById('inv-kpi-fx-mode').textContent = d.fxSource === 'manual' ? '수동 입력 환율 적용' : (d.fxSource === 'fallback' ? '기본 환율(연동 대기)' : '자동 조회 (Google Finance)');
 
-      document.getElementById('inv-kr-weight').textContent = `비중 ${(kr.weightPct || 0).toFixed(1)}%`;
-      document.getElementById('inv-kr-count').textContent = `${kr.count || 0}종목`;
-      document.getElementById('inv-kr-buy').textContent = formatKRW(kr.buyKRW || 0);
-      document.getElementById('inv-kr-eval').textContent = formatKRW(kr.evalKRW || 0);
-      const krPEl = document.getElementById('inv-kr-profit');
-      krPEl.textContent = `${pnlSign(kr.profitKRW || 0)}${formatKRW(Math.abs(kr.profitKRW || 0))} (${pnlSign(kr.returnPct || 0)}${Math.abs(kr.returnPct || 0).toFixed(2)}%)`;
-      krPEl.className = `font-bold mt-0.5 ${pnlColor(kr.profitKRW || 0)}`;
+      // 5-bucket summary cards
+      const bucketGrid = document.getElementById('inv-bucket-grid');
+      bucketGrid.innerHTML = INVEST_BUCKET_META.map((bm) => {
+        const b = byBucket[bm.key];
+        const isSelected = state.investFilter === bm.key;
+        return `<button type="button" data-inv-bucket-card="${escapeHtml(bm.key)}" class="text-left bg-white border ${isSelected ? bm.ring : 'border-slate-200/80 hover:border-slate-300'} rounded-2xl p-4 shadow-sm space-y-2 transition">
+          <div class="flex items-center justify-between gap-1.5">
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold border ${bm.pill} truncate">${escapeHtml(bm.label)}</span>
+            <span class="text-[11px] font-semibold text-slate-400 shrink-0">${(b.weightPct || 0).toFixed(1)}%</span>
+          </div>
+          <div class="flex items-baseline justify-between gap-1">
+            <span class="text-base font-bold text-slate-900 truncate">${formatKRW(b.evalKrw || 0)}</span>
+            <span class="text-[10px] text-slate-400 shrink-0">${b.count}종목</span>
+          </div>
+          <div class="pt-1.5 border-t border-slate-100 flex items-center justify-between gap-1 text-[11px]">
+            <span class="text-slate-400 truncate">원금 ${formatKRW(b.costKrw || 0)}</span>
+            <span class="font-bold shrink-0 ${pnlColor(b.pnlKrw || 0)}">${pnlSign(b.returnPct || 0)}${Math.abs(b.returnPct || 0).toFixed(2)}%</span>
+          </div>
+          <div class="text-[10px] font-semibold text-right ${pnlColor(b.pnlKrw || 0)}">${pnlSign(b.pnlKrw || 0)}${formatKRW(Math.abs(b.pnlKrw || 0))}</div>
+        </button>`;
+      }).join('');
+      bucketGrid.querySelectorAll('[data-inv-bucket-card]').forEach((btn) => btn.addEventListener('click', () => {
+        const key = btn.dataset.invBucketCard;
+        state.investFilter = state.investFilter === key ? 'all' : key;
+        renderInvestments();
+      }));
 
-      document.getElementById('inv-us-weight').textContent = `비중 ${(us.weightPct || 0).toFixed(1)}%`;
-      document.getElementById('inv-us-count').textContent = `${us.count || 0}종목`;
-      document.getElementById('inv-us-buy').textContent = formatKRW(us.buyKRW || 0);
-      document.getElementById('inv-us-eval').textContent = formatKRW(us.evalKRW || 0);
-      const usPEl = document.getElementById('inv-us-profit');
-      usPEl.textContent = `${pnlSign(us.profitKRW || 0)}${formatKRW(Math.abs(us.profitKRW || 0))} (${pnlSign(us.returnPct || 0)}${Math.abs(us.returnPct || 0).toFixed(2)}%)`;
-      usPEl.className = `font-bold mt-0.5 ${pnlColor(us.profitKRW || 0)}`;
-
+      // Filter chips styling
+      const chipColors = {
+        '국장': 'bg-indigo-50 text-indigo-700 border border-indigo-200',
+        '미장': 'bg-emerald-50 text-emerald-700 border border-emerald-200',
+        '퇴직연금/IRP': 'bg-sky-50 text-sky-700 border border-sky-200',
+        '신연금저축': 'bg-violet-50 text-violet-700 border border-violet-200',
+        'ISA': 'bg-amber-50 text-amber-700 border border-amber-200'
+      };
       document.querySelectorAll('.inv-chip').forEach((b) => {
         const f = b.dataset.invFilter;
         const active = f === state.investFilter;
         if (active) b.className = 'inv-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white border border-slate-900';
-        else if (f === '국장') b.className = 'inv-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200';
-        else if (f === '미장') b.className = 'inv-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
-        else b.className = 'inv-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200';
+        else b.className = `inv-chip px-3 py-1.5 rounded-full text-xs font-semibold ${chipColors[f] || 'bg-white text-slate-600 border border-slate-200'}`;
+      });
+
+      // Chart mode toggle buttons
+      document.querySelectorAll('.inv-chart-mode-btn').forEach((b) => {
+        const active = b.dataset.invChartMode === state.investChartMode;
+        b.className = active
+          ? 'inv-chart-mode-btn px-2 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-sm'
+          : 'inv-chart-mode-btn px-2 py-1 rounded-md text-[11px] font-medium text-slate-500 hover:text-slate-700';
       });
 
       // Chart
@@ -1725,25 +1886,42 @@
         canvas.parentElement.classList.remove('hidden');
         empty.classList.add('hidden');
         if (investChart) investChart.destroy();
-        const chartLabels = state.investFilter === 'all' && kr.evalKRW > 0 && us.evalKRW > 0
-          ? ['국장 (KR)', '미장 (US)']
-          : filtered.slice(0, 10).map((x) => x.name);
-        const chartData = state.investFilter === 'all' && kr.evalKRW > 0 && us.evalKRW > 0
-          ? [kr.evalKRW, us.evalKRW]
-          : filtered.slice(0, 10).map((x) => x.evalAmountKRW);
+        let chartLabels = [], chartData = [], chartColors = [];
+        if (state.investChartMode === 'bucket' && state.investFilter === 'all') {
+          INVEST_BUCKET_META.forEach((bm) => {
+            if (byBucket[bm.key].evalKrw > 0) {
+              chartLabels.push(`${bm.label} (${byBucket[bm.key].weightPct.toFixed(1)}%)`);
+              chartData.push(byBucket[bm.key].evalKrw);
+              chartColors.push(bm.color);
+            }
+          });
+        } else {
+          const sorted = [...filtered].sort((a, b) => (b.evalAmountKRW || 0) - (a.evalAmountKRW || 0)).slice(0, 10);
+          chartLabels = sorted.map((x) => x.name);
+          chartData = sorted.map((x) => x.evalAmountKRW);
+          chartColors = CHART_COLORS;
+        }
         investChart = new Chart(canvas, {
           type: 'doughnut',
-          data: { labels: chartLabels, datasets: [{ data: chartData, backgroundColor: CHART_COLORS, borderWidth: 2, borderColor: '#fff' }] },
-          options: { responsive: true, maintainAspectRatio: false, cutout: '60%', plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } } }
+          data: { labels: chartLabels, datasets: [{ data: chartData, backgroundColor: chartColors, borderWidth: 2, borderColor: '#fff' }] },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '58%',
+            plugins: {
+              legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } },
+              tooltip: { callbacks: { label: (ctx) => `${ctx.label}: ${formatKRW(ctx.raw)}` } }
+            }
+          }
         });
       }
 
-      // Grouped Holdings List
+      // Grouped Holdings List (5 buckets)
       const listEl = document.getElementById('inv-holdings-list');
       if (!filtered.length) {
         listEl.innerHTML = `<div class="bg-white border border-dashed border-slate-200 rounded-2xl p-10 text-center space-y-2">
-          <p class="text-sm font-bold text-slate-700">아직 등록된 종목이 없습니다</p>
-          <p class="text-xs text-slate-500"><strong>+ 종목 추가</strong> 버튼으로 보유 중인 국장·미장 종목을 입력하거나 김씨네 가계부의 <code>투자관리</code> 시트에 직접 추가해 보세요.</p>
+          <p class="text-sm font-bold text-slate-700">표시할 종목이 없습니다</p>
+          <p class="text-xs text-slate-500"><strong>+ 종목 추가</strong> 버튼으로 보유 중인 종목을 입력하거나 김씨네 가계부의 <code>투자관리</code> 시트를 확인해 보세요.</p>
         </div>`;
         if (window.lucide) lucide.createIcons();
         return;
@@ -1756,16 +1934,19 @@
           ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">자동</span>'
           : '<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-500">원가</span>';
 
-      const groups = ['국장', '미장'].map((mkt) => {
-        const gItems = filtered.filter((x) => x.market === mkt);
+      const groups = INVEST_BUCKET_META.map((bm) => {
+        const gItems = filtered.filter((x) => x.market === bm.key);
         if (!gItems.length) return '';
-        const isUS = mkt === '미장';
+        const b = byBucket[bm.key];
         return `<div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm space-y-3">
-          <div class="flex items-center justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
-              <span class="px-2 py-0.5 rounded-full text-xs font-bold ${isUS ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-indigo-50 text-indigo-700 border border-indigo-200'}">${mkt} (${isUS ? 'US' : 'KR'})</span>
-              <span class="text-xs font-semibold text-slate-500">${gItems.length}종목</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${bm.pill}">${escapeHtml(bm.label)}</span>
+              <span class="text-xs font-semibold text-slate-500">${gItems.length}종목 · 비중 ${(b.weightPct || 0).toFixed(1)}%</span>
             </h3>
+            <div class="text-xs font-bold ${pnlColor(b.pnlKrw || 0)}">
+              ${formatKRW(b.evalKrw || 0)} <span class="font-semibold">(${pnlSign(b.returnPct || 0)}${Math.abs(b.returnPct || 0).toFixed(2)}%)</span>
+            </div>
           </div>
           <div class="space-y-2.5">
             ${gItems.map((it) => `<div class="rounded-xl border border-slate-200/80 bg-slate-50/60 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -1815,7 +1996,71 @@
           .catch((e) => { setSyncing(false); showToast(e.message, 'error'); });
       }));
 
+      renderTaxLimit();
       if (window.lucide) lucide.createIcons();
+    }
+
+    function renderTaxLimit() {
+      const t = state.taxLimitData || {};
+      const yr = t.year || new Date().getFullYear();
+      const pensionLimit = 6000000;
+      const combinedLimit = 9000000;
+      const isaLimit = 20000000;
+      const pensionPaid = Math.max(0, Number(t.pensionPaid) || 0);
+      const irpPaid = Math.max(0, Number(t.irpPaid) || 0);
+      const isaPaid = Math.max(0, Number(t.isaPaid) || 0);
+      const taxRate = Number(t.taxRate) === 16.5 ? 16.5 : 13.2;
+
+      const pensionDeductible = Math.min(pensionPaid, pensionLimit);
+      const combinedDeductible = Math.min(pensionDeductible + irpPaid, combinedLimit);
+      const estCredit = Math.round(combinedDeductible * (taxRate / 100));
+
+      const pensionRem = Math.max(0, pensionLimit - pensionPaid);
+      const combRem = Math.max(0, combinedLimit - (pensionDeductible + irpPaid));
+      const isaRem = Math.max(0, isaLimit - isaPaid);
+
+      const pPct = Math.min(100, (pensionPaid / pensionLimit) * 100);
+      const cPct = Math.min(100, (combinedDeductible / combinedLimit) * 100);
+      const iPct = Math.min(100, (isaPaid / isaLimit) * 100);
+
+      document.getElementById('tax-year-badge').textContent = `${yr}년`;
+
+      document.getElementById('tax-pension-paid').textContent = formatKRW(pensionPaid);
+      document.getElementById('tax-pension-rem').textContent = pensionRem > 0 ? `남은 한도 ${formatKRW(pensionRem)}` : '한도 달성!';
+      document.getElementById('tax-pension-bar').style.width = `${pPct.toFixed(1)}%`;
+      document.getElementById('tax-pension-pct').textContent = `달성률 ${((pensionPaid / pensionLimit) * 100).toFixed(1)}%`;
+
+      document.getElementById('tax-comb-paid').textContent = formatKRW(combinedDeductible);
+      document.getElementById('tax-comb-rem').textContent = combRem > 0 ? `남은 한도 ${formatKRW(combRem)}` : '한도 달성!';
+      document.getElementById('tax-comb-bar').style.width = `${cPct.toFixed(1)}%`;
+      document.getElementById('tax-comb-sub').textContent = `IRP 납입 ${formatKRW(irpPaid)} · 달성률 ${((combinedDeductible / combinedLimit) * 100).toFixed(1)}%`;
+
+      document.getElementById('tax-isa-paid').textContent = formatKRW(isaPaid);
+      document.getElementById('tax-isa-rem').textContent = isaRem > 0 ? `남은 한도 ${formatKRW(isaRem)}` : '한도 달성!';
+      document.getElementById('tax-isa-bar').style.width = `${iPct.toFixed(1)}%`;
+      document.getElementById('tax-isa-pct').textContent = `달성률 ${((isaPaid / isaLimit) * 100).toFixed(1)}%`;
+
+      document.getElementById('tax-credit-est').textContent = formatKRW(estCredit);
+      document.getElementById('tax-credit-basis').textContent = `공제대상 ${formatKRW(combinedDeductible)} × ${taxRate}%`;
+      document.getElementById('tax-credit-note').textContent = t.note || '당해연도 실제 납입액 기준 (최대 900만 한도)';
+
+      document.querySelectorAll('.tax-rate-btn').forEach((b) => {
+        const active = Number(b.dataset.taxRate) === taxRate;
+        b.className = active
+          ? 'tax-rate-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-900 shadow-sm'
+          : 'tax-rate-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-500 hover:text-slate-700';
+      });
+    }
+
+    function openTaxLimitModal() {
+      const t = state.taxLimitData || {};
+      document.getElementById('tax-input-year').value = t.year || new Date().getFullYear();
+      document.getElementById('tax-input-pension').value = t.pensionPaid || 0;
+      document.getElementById('tax-input-irp').value = t.irpPaid || 0;
+      document.getElementById('tax-input-isa').value = t.isaPaid || 0;
+      document.getElementById('tax-input-rate').value = Number(t.taxRate) === 16.5 ? '16.5' : '13.2';
+      document.getElementById('tax-input-note').value = t.note || '';
+      document.getElementById('tax-limit-modal').classList.remove('hidden');
     }
 
     function renderAll() {
@@ -2158,6 +2403,63 @@
         state.investFilter = b.dataset.invFilter;
         renderInvestments();
       }));
+      document.querySelectorAll('.inv-chart-mode-btn').forEach((b) => b.addEventListener('click', () => {
+        state.investChartMode = b.dataset.invChartMode;
+        renderInvestments();
+      }));
+      document.getElementById('btn-open-tax-modal').addEventListener('click', openTaxLimitModal);
+      document.getElementById('btn-close-tax-modal').addEventListener('click', () => document.getElementById('tax-limit-modal').classList.add('hidden'));
+      document.getElementById('btn-cancel-tax-modal').addEventListener('click', () => document.getElementById('tax-limit-modal').classList.add('hidden'));
+      document.querySelectorAll('.tax-rate-btn').forEach((b) => b.addEventListener('click', () => {
+        const nextRate = Number(b.dataset.taxRate) === 16.5 ? 16.5 : 13.2;
+        const cur = state.taxLimitData || {};
+        state.taxLimitData = { ...cur, taxRate: nextRate };
+        renderTaxLimit();
+        const payload = {
+          year: cur.year || new Date().getFullYear(),
+          pensionPaid: cur.pensionPaid || 0,
+          irpPaid: cur.irpPaid || 0,
+          isaPaid: cur.isaPaid || 0,
+          taxRate: nextRate,
+          note: cur.note || ''
+        };
+        apiCall('saveTaxLimit', { payload: payload })
+          .then((res) => {
+            if (res.taxLimitData) state.taxLimitData = res.taxLimitData;
+            renderTaxLimit();
+            showToast(`세액공제율 ${nextRate}% 저장됨`, 'success');
+          })
+          .catch((e) => showToast(e.message, 'error'));
+      }));
+      document.getElementById('btn-fill-tax-from-cost').addEventListener('click', () => {
+        const items = (state.investmentData && state.investmentData.items) || [];
+        const sumCost = (bk) => items.filter((it) => normalizeBucketClient(it.market, it.note) === bk).reduce((s, it) => s + (it.buyAmountKRW || 0), 0);
+        document.getElementById('tax-input-pension').value = Math.round(sumCost('신연금저축'));
+        document.getElementById('tax-input-irp').value = Math.round(sumCost('퇴직연금/IRP'));
+        document.getElementById('tax-input-isa').value = Math.round(sumCost('ISA'));
+        showToast('참고용 누적 매입원금으로 채웠습니다. 실제 당해연도 납입액으로 조정하세요.', 'info');
+      });
+      document.getElementById('tax-limit-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const payload = {
+          year: Number(document.getElementById('tax-input-year').value) || new Date().getFullYear(),
+          pensionPaid: document.getElementById('tax-input-pension').value,
+          irpPaid: document.getElementById('tax-input-irp').value,
+          isaPaid: document.getElementById('tax-input-isa').value,
+          taxRate: Number(document.getElementById('tax-input-rate').value) === 16.5 ? 16.5 : 13.2,
+          note: document.getElementById('tax-input-note').value.trim()
+        };
+        setSyncing(true, '납입 한도 저장 중...');
+        apiCall('saveTaxLimit', { payload: payload })
+          .then((res) => {
+            setSyncing(false);
+            document.getElementById('tax-limit-modal').classList.add('hidden');
+            if (res.taxLimitData) state.taxLimitData = res.taxLimitData;
+            showToast(res.message || '저장되었습니다.', 'success');
+            renderTaxLimit();
+          })
+          .catch((err) => { setSyncing(false); showToast(err.message, 'error'); });
+      });
       document.getElementById('btn-open-inv-add').addEventListener('click', () => openInvModal(null));
       document.getElementById('btn-close-inv-modal').addEventListener('click', () => document.getElementById('inv-modal').classList.add('hidden'));
       document.getElementById('btn-cancel-inv-modal').addEventListener('click', () => document.getElementById('inv-modal').classList.add('hidden'));
@@ -2269,8 +2571,11 @@
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">시장</label>
             <select id="inv-market" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50">
-              <option value="국장">국장 (KR)</option>
-              <option value="미장">미장 (US)</option>
+              <option value="국장">국장 (종합위탁 국내)</option>
+              <option value="미장">미장 (종합위탁 해외)</option>
+              <option value="퇴직연금/IRP">퇴직연금/IRP</option>
+              <option value="신연금저축">신연금저축</option>
+              <option value="ISA">ISA</option>
             </select>
           </div>
           <div>
@@ -2328,6 +2633,54 @@
         <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
           <button id="btn-cancel-fx-modal" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100">취소</button>
           <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700">적용</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <!-- Tax Limit Modal -->
+  <div id="tax-limit-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+        <h3 class="text-base font-bold text-slate-900">연간 세액공제 · 납입액 입력</h3>
+        <button id="btn-close-tax-modal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="tax-limit-form" class="p-6 space-y-3.5">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">귀속 연도</label>
+            <input id="tax-input-year" type="number" min="2020" max="2050" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">세액공제율</label>
+            <select id="tax-input-rate" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50">
+              <option value="13.2">13.2% (5,500만 초과)</option>
+              <option value="16.5">16.5% (5,500만 이하)</option>
+            </select>
+          </div>
+        </div>
+        <div class="rounded-xl bg-amber-50 border border-amber-200 p-2.5 flex items-center justify-between gap-2">
+          <p class="text-[11px] text-amber-800">누적 매입원금은 당해연도 납입액과 다를 수 있습니다.</p>
+          <button id="btn-fill-tax-from-cost" type="button" class="shrink-0 px-2 py-1 rounded-lg bg-white border border-amber-300 text-[10px] font-bold text-amber-800 hover:bg-amber-100">매입원금 참고</button>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">신연금저축 당해연도 납입액 (원 · 한도 600만)</label>
+          <input id="tax-input-pension" type="number" min="0" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">퇴직연금/IRP 당해연도 납입액 (원 · 합산 900만)</label>
+          <input id="tax-input-irp" type="number" min="0" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">ISA 당해연도 납입액 (원 · 한도 2,000만)</label>
+          <input id="tax-input-isa" type="number" min="0" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">메모</label>
+          <input id="tax-input-note" type="text" placeholder="예: 12월 추가 납입 예정" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+        </div>
+        <div class="pt-3 flex justify-end gap-2 border-t border-slate-100">
+          <button id="btn-cancel-tax-modal" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100">취소</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700">저장</button>
         </div>
       </form>
     </div>
