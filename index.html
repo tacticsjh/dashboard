@@ -58,7 +58,7 @@
       <div class="space-y-1.5">
         <div class="flex flex-wrap items-center gap-2">
           <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">
-            <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i> JJIN's Dashboard · v4.5
+            <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i> JJIN's Dashboard · v4.5.2
           </span>
           <button id="btn-open-auth" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 transition"><i data-lucide="settings" class="w-3.5 h-3.5"></i>연결 설정</button>
           <span id="sync-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">
@@ -120,7 +120,6 @@
           </button>
           <span class="hidden md:inline-block w-px h-5 bg-slate-200 mx-0.5"></span>
           <div id="calendar-chips" class="flex flex-wrap items-center gap-1.5"></div>
-          <button id="btn-reset-filters" type="button" class="text-[11px] font-medium text-slate-500 hover:text-indigo-600 underline underline-offset-2 px-1 py-0.5">전체 선택</button>
         </div>
 
         <div class="relative w-full sm:w-56 shrink-0">
@@ -655,9 +654,22 @@
       <form id="event-form" class="p-6 space-y-4">
         <input id="form-event-id" type="hidden" />
         <input id="form-mode" type="hidden" value="create" />
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">캘린더</label>
-          <select id="form-calendar" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50"></select>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">캘린더</label>
+            <select id="form-calendar" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">카테고리 (선택)</label>
+            <select id="form-category" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50">
+              <option value="">자동 판별</option>
+              <option value="업무">업무</option>
+              <option value="여행">여행</option>
+              <option value="약속">약속</option>
+              <option value="가족">가족</option>
+              <option value="기타">기타</option>
+            </select>
+          </div>
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">제목 *</label>
@@ -764,14 +776,14 @@
               <option value="식대"></option><option value="생필품"></option><option value="용돈"></option>
               <option value="교통비"></option><option value="통신비"></option><option value="보험비"></option>
               <option value="관리비"></option><option value="대출금"></option><option value="병원비"></option>
-              <option value="리원"></option><option value="차량유지비"></option><option value="여행비"></option>
+              <option value="가족/육아"></option><option value="차량유지비"></option><option value="여행비"></option>
               <option value="경조사"></option><option value="급여"></option><option value="기타"></option>
             </datalist>
           </div>
           <div><label class="block text-xs font-semibold text-slate-600 mb-1">금액 (원)</label><input id="bud-amount" type="number" min="1" required placeholder="12000" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
         </div>
         <div><label class="block text-xs font-semibold text-slate-600 mb-1">내용 *</label><input id="bud-content" type="text" required placeholder="예: GS더프레시 장보기" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
-        <div><label class="block text-xs font-semibold text-slate-600 mb-1">비고</label><input id="bud-note" type="text" placeholder="예: 진현 / 지은" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1">비고</label><input id="bud-note" type="text" placeholder="예: 메모 / 구분" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
         <div class="pt-3 flex justify-end gap-2 border-t border-slate-100">
           <button id="btn-cancel-budget-modal" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100">취소</button>
           <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700">시트에 저장</button>
@@ -926,6 +938,7 @@
       calendars: [],
       events: [],
       activeCalendarIds: new Set(),
+      activeEventCategories: new Set(['업무', '여행', '약속', '가족', '공휴일', '기타']),
       showRecurring: true,
       recurringItems: [],
       recurringSource: '',
@@ -1207,44 +1220,163 @@
     // =========================================================================
     // Rendering
     // =========================================================================
+
+    function isHolidayCalendar(calOrName) {
+      const name = typeof calOrName === 'string' ? calOrName : String((calOrName && calOrName.name) || '');
+      const id = (calOrName && typeof calOrName === 'object') ? String(calOrName.id || '') : '';
+      return /대한민국.*휴일|공휴일|Holidays in South Korea/i.test(name) || /korean.*holiday/i.test(id);
+    }
+
+    function formatCalendarDisplayName(calOrName) {
+      const name = typeof calOrName === 'string' ? calOrName : String((calOrName && calOrName.name) || '');
+      const isPrimary = (calOrName && typeof calOrName === 'object') && Boolean(calOrName.isPrimary);
+      if (isHolidayCalendar(calOrName)) return '공휴일';
+      if (isPrimary || /@/.test(name)) return '내 일정';
+      return name || '일정';
+    }
+
+    function isKoreanPublicHoliday(title) {
+      const t = String(title || '').trim();
+      if (!t) return false;
+      const lower = t.toLowerCase();
+      // Exclude non-public observances explicitly
+      if (/섣달|그믐|이브|\beve\b|세계|국제|어버이|스승|식목|발렌타인|밸런타인|화이트데이|할로윈|빼빼로|정월대보름|동지|하지|칠석|국군의\s*날|제헌절/i.test(lower)) {
+        return false;
+      }
+      // Allow known Korean legal public holidays, substitutes, temporary holidays, election days
+      return /신정|새해\s*첫\s*날|설날|삼일절|3[·.]1절|어린이날|부처님\s*오신\s*날|석가탄신일|현충일|광복절|추석|개천절|한글날|성탄절|크리스마스|대체\s*공휴일|임시\s*공휴일|국회의원\s*선거|대통령\s*선거|지방\s*선거|전국동시지방선거|연휴|공휴일/i.test(t);
+    }
+
+    function formatEventRangeMeta(ev) {
+      const s = ev.startDate || '';
+      const e = ev.endDate || s;
+      if (!s || !e || s === e) return { isMultiDay: false, days: 1, nights: 0, badgeText: '', rangeText: '' };
+      const days = Math.max(1, Math.round((parseDate(e) - parseDate(s)) / 86400000) + 1);
+      const nights = Math.max(0, days - 1);
+      const fmtShort = (ds) => {
+        const dt = parseDate(ds);
+        return `${dt.getMonth() + 1}/${dt.getDate()}(${WEEKDAYS_KO[dt.getDay()]})`;
+      };
+      const rangeText = `${fmtShort(s)} ~ ${fmtShort(e)}`;
+      const durText = (ev.isAllDay && nights >= 1) ? `${nights}박 ${days}일` : `${days}일간`;
+      return { isMultiDay: true, days, nights, badgeText: `${rangeText} · ${durText}`, rangeText };
+    }
+
+
+    const EVENT_CATEGORY_KEYS = ['업무', '여행', '약속', '가족', '공휴일', '기타'];
+    const EVENT_CATEGORY_META = {
+      '업무': { color: '#4f46e5', bg: '#eef2ff', border: '#a5b4fc', text: '#4338ca' },
+      '여행': { color: '#0d9488', bg: '#f0fdfa', border: '#5eead4', text: '#0f766e' },
+      '약속': { color: '#d97706', bg: '#fffbeb', border: '#fcd34d', text: '#b45309' },
+      '가족': { color: '#e11d48', bg: '#fff1f2', border: '#fda4af', text: '#be123c' },
+      '공휴일': { color: '#dc2626', bg: '#fef2f2', border: '#fca5a5', text: '#b91c1c' },
+      '기타': { color: '#64748b', bg: '#f8fafc', border: '#cbd5e1', text: '#475569' }
+    };
+
+    function classifyEventCategory(ev, calObj) {
+      const cal = calObj || getCalendarById(ev.calendarId);
+      const title = String(ev.title || '').trim();
+      const calName = String((cal && cal.name) || '');
+
+      // 1) Explicit [카테고리] prefix in title
+      const pm = title.match(/^\[(업무|여행|약속|가족|공휴일|기타)\]/);
+      if (pm) return pm[1];
+
+      // 2) Holiday calendar -> real public holiday ONLY (caller filters non-public out)
+      if (isHolidayCalendar(cal)) return '공휴일';
+
+      // 3) Keyword match on title + location + description
+      const hay = `${title} ${ev.location || ''} ${ev.description || ''}`.toLowerCase();
+      if (/인터뷰|면접|미팅|회의|출장|세미나|컨퍼런스|발표|마감|보고|워크숍|출근|업무|\b콜\b|zoom|meet/.test(hay)) return '업무';
+      if (/여행|숙소|호텔|리조트|소노벨|펜션|캠핑|공항|비행|항공|투어|휴가|체크인|체크아웃|렌트|다낭|제주|부산|단양|일본|오사카|도쿄/.test(hay)) return '여행';
+      if (/약속|저녁|점심|브런치|카페|식사|모임|회식|\b술\b|만남|데이트|결혼식|청첩장|돌잔치|파티|공연|영화|전시/.test(hay)) return '약속';
+      if (/가족|생일|기념일|병원|소아과|치과|검진|접종|어린이집|유치원|학교|육아|부모님|명절|제사|결혼기념/.test(hay)) return '가족';
+
+      // 4) Family calendar fallback
+      if (/가족|family/i.test(calName)) return '가족';
+
+      return '기타';
+    }
+
     function renderCalendarView() {
       const m1 = state.months[0], m2 = state.months[1];
       const curM = state.months.find((m) => m.key === state.currentMonthKey) || m1;
       document.getElementById('header-range-label').textContent = `(${curM.year}.${String(curM.month).padStart(2, '0')})`;
 
-      // Calendar Filter Chips (순수 Google 캘린더만)
+      // Build valid events pool first (strict Korean Public Holiday filter) + assign category
+      const q = state.searchQuery.trim().toLowerCase();
+      const baseEvents = state.events.filter((e) => {
+        const cal = getCalendarById(e.calendarId);
+        if (isHolidayCalendar(cal) && !isKoreanPublicHoliday(e.title)) return false;
+        if (!q) return true;
+        const cat = classifyEventCategory(e, cal);
+        return (e.title || '').toLowerCase().includes(q)
+          || (e.location || '').toLowerCase().includes(q)
+          || cat.toLowerCase().includes(q)
+          || (e.description || '').toLowerCase().includes(q);
+      }).map((e) => {
+        const cal = getCalendarById(e.calendarId);
+        const catKey = classifyEventCategory(e, cal);
+        return { ...e, _catKey: catKey, _catMeta: EVENT_CATEGORY_META[catKey] || EVENT_CATEGORY_META['기타'] };
+      });
+
+      // Live deduplicated counts per category across the loaded window (current month + next month)
+      const catCounts = { '업무': 0, '여행': 0, '약속': 0, '가족': 0, '공휴일': 0, '기타': 0 };
+      const countSeen = new Set();
+      baseEvents.forEach((e) => {
+        const k = `${e.calendarId}::${e.id || e.title}::${e.startDate}`;
+        if (countSeen.has(k)) return;
+        countSeen.add(k);
+        if (catCounts[e._catKey] !== undefined) catCounts[e._catKey] += 1;
+      });
+      const totalUniqueCount = countSeen.size;
+
+      // Exact 7 Purpose/Category Filter Chips: 전체 | 업무 | 여행 | 약속 | 가족 | 공휴일 | 기타
       const chipWrap = document.getElementById('calendar-chips');
-      const countMap = {};
-      state.events.forEach((e) => { countMap[e.calendarId] = (countMap[e.calendarId] || 0) + 1; });
-      chipWrap.innerHTML = state.calendars.map((c) => {
-        const active = state.activeCalendarIds.has(c.id);
-        return `<button type="button" data-cal-id="${escapeHtml(c.id)}" class="chip-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border bg-white border-slate-200 text-slate-700 ${active ? 'is-active' : ''}">
-          <span class="w-2 h-2 rounded-full" style="background-color:${escapeHtml(c.color)}"></span><span class="truncate max-w-[130px]">${escapeHtml(c.name)}</span>
+      const allActive = EVENT_CATEGORY_KEYS.every((k) => state.activeEventCategories.has(k));
+      const allPill = `<button type="button" data-cat-all="1" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border transition ${allActive ? 'bg-slate-900 text-white border-slate-900 shadow-sm' : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200'}">전체 <span class="${allActive ? 'text-slate-300' : 'text-slate-400'}">${totalUniqueCount}</span></button>`;
+      const catPills = EVENT_CATEGORY_KEYS.map((k) => {
+        const active = state.activeEventCategories.has(k);
+        const m = EVENT_CATEGORY_META[k];
+        const cnt = catCounts[k] || 0;
+        const style = active
+          ? `background-color:${m.bg};border-color:${m.border};color:${m.text};`
+          : '';
+        const cls = active
+          ? 'font-bold shadow-sm'
+          : 'bg-slate-50 border-slate-200 text-slate-400 font-medium opacity-70 hover:opacity-100';
+        return `<button type="button" data-cat-key="${k}" style="${style}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] border transition ${cls}">
+          <span class="w-2 h-2 rounded-full shrink-0" style="background-color:${active ? m.color : '#cbd5e1'}"></span>
+          <span>${k}</span>
+          <span class="text-[10px] ${active ? 'opacity-80' : 'text-slate-400'}">${cnt}</span>
         </button>`;
       }).join('');
-      chipWrap.querySelectorAll('[data-cal-id]').forEach((b) => {
+      chipWrap.innerHTML = allPill + catPills;
+      chipWrap.querySelectorAll('[data-cat-all]').forEach((b) => {
         b.addEventListener('click', () => {
-          const id = b.dataset.calId;
-          if (state.activeCalendarIds.has(id)) state.activeCalendarIds.delete(id); else state.activeCalendarIds.add(id);
+          state.activeEventCategories = new Set(EVENT_CATEGORY_KEYS);
+          renderCalendarView();
+        });
+      });
+      chipWrap.querySelectorAll('[data-cat-key]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const k = b.dataset.catKey;
+          if (state.activeEventCategories.has(k)) {
+            if (state.activeEventCategories.size > 1) state.activeEventCategories.delete(k);
+          } else {
+            state.activeEventCategories.add(k);
+          }
           renderCalendarView();
         });
       });
 
-      const q = state.searchQuery.trim().toLowerCase();
-      const filteredEvents = state.events.filter((e) => {
-        if (!state.activeCalendarIds.has(e.calendarId)) return false;
-        if (!q) return true;
-        return (e.title || '').toLowerCase().includes(q)
-          || (e.location || '').toLowerCase().includes(q)
-          || (e.calendarName || '').toLowerCase().includes(q)
-          || (e.description || '').toLowerCase().includes(q);
-      });
+      const filteredEvents = baseEvents.filter((e) => state.activeEventCategories.has(e._catKey));
 
       // Top Slim Next-Up D-Day Pill
       const upcomingAny = filteredEvents
         .filter((e) => e.endDate >= state.todayStr)
         .sort((a, b) => a.startDate.localeCompare(b.startDate));
-      const nextPrimary = upcomingAny.find((e) => !e.isReadOnly) || upcomingAny[0];
+      const nextPrimary = upcomingAny.find((e) => e._catKey !== '공휴일') || upcomingAny[0];
       const jumpBtn = document.getElementById('btn-jump-next');
       if (nextPrimary) {
         const dDiff = diffDays(nextPrimary.startDate);
@@ -1257,12 +1389,12 @@
         jumpBtn.onclick = null;
       }
 
-      // Left Panel: Clean 1-Month Calendar Grid (compact dot style)
+      // Left Panel: Clean 1-Month Calendar Grid (category-colored dots + red numbers for real public holidays)
       document.getElementById('calendar-month-title').textContent = curM.label;
       const curMEvents = filteredEvents.filter((e) => e.startDate.startsWith(curM.key) || e.endDate.startsWith(curM.key));
-      const holidayCnt = curMEvents.filter((e) => e.isReadOnly).length;
+      const holidayCnt = curMEvents.filter((e) => e._catKey === '공휴일').length;
       document.getElementById('calendar-month-badge').textContent =
-        `${curM.month}월 일정 ${curMEvents.length}건` + (holidayCnt ? ` (휴일·구독 ${holidayCnt}건)` : '');
+        `${curM.month}월 일정 ${curMEvents.length}건` + (holidayCnt ? ` (공휴일 ${holidayCnt}건)` : '');
 
       const firstDow = new Date(curM.year, curM.month - 1, 1).getDay();
       const cells = [];
@@ -1271,18 +1403,19 @@
         const ds = `${curM.key}-${String(d).padStart(2, '0')}`;
         const dow = (firstDow + d - 1) % 7;
         const dEvents = filteredEvents.filter((e) => e.startDate <= ds && ds <= e.endDate);
+        const isPublicHolidayDay = dEvents.some((e) => e._catKey === '공휴일');
         const isToday = ds === state.todayStr;
         const isPast = ds < state.todayStr;
         const isSel = ds === state.selectedDate;
-        const uniqueColors = Array.from(new Set(dEvents.map((e) => getCalendarById(e.calendarId).color))).slice(0, 3);
+        const uniqueColors = Array.from(new Set(dEvents.map((e) => e._catMeta.color))).slice(0, 3);
         const dots = uniqueColors.length
-          ? `<div class="flex items-center justify-center gap-0.5 mt-0.5">${uniqueColors.map((col) => `<span class="w-1.5 h-1.5 rounded-full" style="background:${escapeHtml(col)}"></span>`).join('')}</div>`
+          ? `<div class="flex items-center justify-center gap-0.5 mt-0.5">${uniqueColors.map((col) => `<span class="w-1.5 h-1.5 rounded-full" style="background:${col}"></span>`).join('')}</div>`
           : `<div class="h-2"></div>`;
         const numCls = isToday
           ? 'bg-indigo-600 text-white font-bold shadow-sm'
           : isPast
-            ? 'text-slate-300 font-medium'
-            : dow === 0
+            ? (isPublicHolidayDay ? 'text-rose-300 font-semibold' : 'text-slate-300 font-medium')
+            : (dow === 0 || isPublicHolidayDay)
               ? 'text-rose-600 font-semibold'
               : dow === 6
                 ? 'text-blue-600 font-semibold'
@@ -1305,7 +1438,7 @@
         b.addEventListener('click', () => { state.selectedDate = b.dataset.date; renderCalendarView(); });
       });
 
-      // Right Panel Top: Selected Date Card
+      // Right Panel Top: Selected Date Card (category colors + multi-day range badge!)
       const ds = state.selectedDate;
       const dEvents = filteredEvents.filter((e) => e.startDate <= ds && ds <= e.endDate);
       document.getElementById('detail-date-title').textContent = formatFullDate(ds);
@@ -1316,13 +1449,15 @@
         detailEl.innerHTML = `<div class="py-6 text-center text-xs text-slate-400 bg-slate-50 border border-dashed border-slate-200 rounded-xl">등록된 일정이 없습니다.</div>`;
       } else {
         detailEl.innerHTML = dEvents.map((ev) => {
-          const cal = getCalendarById(ev.calendarId);
+          const cm = ev._catMeta;
+          const rm = formatEventRangeMeta(ev);
           return `<div class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/60">
-            <div class="w-1 self-stretch rounded-full shrink-0" style="background:${escapeHtml(cal.color)}"></div>
+            <div class="w-1 self-stretch rounded-full shrink-0" style="background:${cm.color}"></div>
             <div class="min-w-0 flex-1 space-y-1">
               <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
-                <span class="px-1.5 py-0.5 rounded font-semibold" style="background:${escapeHtml(cal.color)}18;color:${escapeHtml(cal.color)}">${escapeHtml(ev.calendarName)}</span>
+                <span class="px-1.5 py-0.5 rounded-full border font-bold" style="background:${cm.bg};border-color:${cm.border};color:${cm.text}">${ev._catKey}</span>
                 <span class="text-slate-500 font-medium">${ev.isAllDay ? '종일' : `${escapeHtml(ev.startTime)}~${escapeHtml(ev.endTime)}`}</span>
+                ${rm.isMultiDay ? `<span class="px-1.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold">${escapeHtml(rm.badgeText)}</span>` : ''}
                 ${ev.isReadOnly ? '<span class="text-slate-400">읽기 전용</span>' : ''}
               </div>
               <p class="text-sm font-bold text-slate-900">${escapeHtml(ev.title)}</p>
@@ -1350,7 +1485,7 @@
         }));
       }
 
-      // Right Panel Main: Grouped Agenda Timeline (향후 14일 / 전체 월)
+      // Right Panel Main: Deduplicated Grouped Agenda Timeline
       document.querySelectorAll('.agenda-mode-btn').forEach((btn) => {
         const active = btn.dataset.agendaMode === state.agendaMode;
         btn.className = active
@@ -1368,10 +1503,17 @@
       end14Dt.setDate(end14Dt.getDate() + 14);
       const end14Str = formatDateStr(end14Dt);
 
+      const seenKeys = new Set();
       const agendaEvents = filteredEvents
         .filter((e) => state.agendaMode === '14d'
           ? (e.startDate <= end14Str && e.endDate >= state.todayStr)
           : (e.startDate.startsWith(curM.key) || e.endDate.startsWith(curM.key)))
+        .filter((e) => {
+          const k = `${e.calendarId}::${e.id || e.title}::${e.startDate}`;
+          if (seenKeys.has(k)) return false;
+          seenKeys.add(k);
+          return true;
+        })
         .sort((a, b) => a.startDate.localeCompare(b.startDate) || (a.startTime || '').localeCompare(b.startTime || ''));
 
       document.getElementById('timeline-count-badge').textContent = `${agendaEvents.length}건`;
@@ -1396,17 +1538,30 @@
               ? `내일 · ${formatShortDate(gDate)}`
               : `${formatShortDate(gDate)} · ${formatDDay(dd)}`;
           const rows = groups[gDate].map((ev) => {
-            const cal = getCalendarById(ev.calendarId);
+            const cm = ev._catMeta;
+            const rm = formatEventRangeMeta(ev);
+            const isOngoing = ev.startDate <= state.todayStr && state.todayStr <= ev.endDate;
             const evD = diffDays(ev.startDate);
-            const badge = evD === 0 ? '오늘' : (evD > 0 ? `D-${evD}` : `진행중`);
+            const badge = isOngoing
+              ? (rm.isMultiDay ? '진행중' : '오늘')
+              : (evD > 0 ? `D-${evD}` : '종료');
+            const badgeCls = isOngoing
+              ? 'bg-indigo-600 text-white'
+              : 'bg-slate-100 text-slate-600';
             return `<button type="button" data-jump="${ev.startDate < state.todayStr && state.agendaMode === '14d' ? state.todayStr : ev.startDate}" class="w-full text-left flex items-center gap-3 p-3 rounded-xl border border-slate-200/80 bg-white hover:border-indigo-300 hover:bg-indigo-50/20 transition">
               <div class="w-16 shrink-0 text-[11px] font-semibold text-slate-500 text-right">${ev.isAllDay ? '종일' : escapeHtml(ev.startTime || '')}</div>
-              <div class="w-1 h-9 rounded-full shrink-0" style="background:${escapeHtml(cal.color)}"></div>
-              <div class="min-w-0 flex-1">
-                <p class="text-sm font-bold text-slate-900 truncate">${escapeHtml(ev.title)}</p>
-                <p class="text-[11px] text-slate-500 truncate">${escapeHtml(ev.calendarName)}${ev.location ? ' · ' + escapeHtml(ev.location) : ''}</p>
+              <div class="w-1 h-9 rounded-full shrink-0" style="background:${cm.color}"></div>
+              <div class="min-w-0 flex-1 space-y-0.5">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <p class="text-sm font-bold text-slate-900 truncate">${escapeHtml(ev.title)}</p>
+                  ${rm.isMultiDay ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 shrink-0">${escapeHtml(rm.badgeText)}</span>` : ''}
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
+                  <span class="px-1.5 py-0.2 rounded-full border text-[10px] font-bold" style="background:${cm.bg};border-color:${cm.border};color:${cm.text}">${ev._catKey}</span>
+                  ${ev.location ? `<span class="truncate">${escapeHtml(ev.location)}</span>` : ''}
+                </div>
               </div>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${evD <= 0 ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}">${badge}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${badgeCls}">${badge}</span>
             </button>`;
           }).join('');
           return `<div class="space-y-1.5">
@@ -2391,12 +2546,15 @@
     function openEventModal(ev) {
       const sel = document.getElementById('form-calendar');
       const editable = state.calendars.filter((c) => !c.isReadOnly);
-      sel.innerHTML = editable.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join('');
+      sel.innerHTML = editable.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(formatCalendarDisplayName(c))}</option>`).join('');
       const isEdit = Boolean(ev);
       document.getElementById('modal-title').textContent = isEdit ? '일정 수정' : '새 일정 추가';
       document.getElementById('form-mode').value = isEdit ? 'edit' : 'create';
       document.getElementById('form-event-id').value = isEdit ? ev.id : '';
-      document.getElementById('form-title').value = isEdit ? ev.title : '';
+      const rawT = isEdit ? String(ev.title || '') : '';
+      const tm = rawT.match(/^\[(업무|여행|약속|가족|기타)\]\s*/);
+      document.getElementById('form-category').value = tm ? tm[1] : '';
+      document.getElementById('form-title').value = rawT;
       document.getElementById('form-allday').checked = isEdit ? Boolean(ev.isAllDay) : false;
       document.getElementById('form-start-date').value = isEdit ? ev.startDate : state.selectedDate;
       document.getElementById('form-end-date').value = isEdit ? ev.endDate : state.selectedDate;
@@ -2512,7 +2670,7 @@
         const payload = {
           calendarId: document.getElementById('form-calendar').value,
           eventId: document.getElementById('form-event-id').value,
-          title: document.getElementById('form-title').value.trim(),
+          title: (() => { const raw = document.getElementById('form-title').value.trim(); const c = document.getElementById('form-category').value; if (!c) return raw; const stripped = raw.replace(/^\[(업무|여행|약속|가족|기타)\]\s*/, ''); return `[${c}] ${stripped}`; })(),
           isAllDay: document.getElementById('form-allday').checked,
           startDate: document.getElementById('form-start-date').value,
           endDate: document.getElementById('form-end-date').value,
@@ -2627,13 +2785,7 @@
         fetchBudgetOnly();
       });
 
-      document.getElementById('btn-reset-filters').addEventListener('click', () => {
-        state.activeCalendarIds = new Set(state.calendars.map((c) => c.id));
-        state.searchQuery = '';
-        document.getElementById('search-input').value = '';
-        document.getElementById('btn-clear-search').classList.add('hidden');
-        renderCalendarView();
-      });
+      // '전체' 필터 토글은 renderCalendarView() 내 칩 버튼에서 처리
       const si = document.getElementById('search-input'), sc = document.getElementById('btn-clear-search');
       si.addEventListener('input', () => { state.searchQuery = si.value; sc.classList.toggle('hidden', !si.value); renderCalendarView(); });
       sc.addEventListener('click', () => { si.value = ''; state.searchQuery = ''; sc.classList.add('hidden'); renderCalendarView(); });
