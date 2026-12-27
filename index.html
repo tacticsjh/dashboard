@@ -6,9 +6,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="통합 대시보드" />
+  <meta name="apple-mobile-web-app-title" content="JJIN's Dashboard" />
   <meta name="theme-color" content="#ffffff" />
-  <title>캘린더 · 가계부 · 정기결제 · 차량 관리</title>
+  <title>JJIN's Dashboard</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -57,7 +57,7 @@
       <div class="space-y-1.5">
         <div class="flex flex-wrap items-center gap-2">
           <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">
-            <i data-lucide="calendar-days" class="w-3.5 h-3.5"></i> 캘린더 · 가계부 · 정기결제 · 차량
+            <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i> JJIN's Dashboard · v4.4
           </span>
           <button id="btn-open-auth" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 transition"><i data-lucide="settings" class="w-3.5 h-3.5"></i>연결 설정</button>
           <span id="sync-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">
@@ -65,9 +65,9 @@
           </span>
         </div>
         <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-          캘린더 일정 대시보드 <span id="header-range-label" class="text-slate-400 font-semibold text-base sm:text-xl"></span>
+          JJIN's Dashboard <span id="header-range-label" class="text-slate-400 font-semibold text-base sm:text-xl"></span>
         </h1>
-        <p class="text-sm text-slate-500">Google 캘린더, 김씨네 가계부, 정기결제 고정비, 차량 소모품을 한곳에서 관리하세요.</p>
+        <p class="text-sm text-slate-500">일정, 가계부, 차량, 투자, 부동산 자산을 한곳에서 관리하세요.</p>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
@@ -85,18 +85,21 @@
 
     <!-- Main View Switcher -->
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <div class="inline-flex items-center gap-1 bg-slate-200/70 p-1 rounded-xl" role="tablist">
+      <div class="inline-flex flex-wrap items-center gap-1 bg-slate-200/70 p-1 rounded-xl" role="tablist">
         <button data-view="calendar" type="button" class="view-tab px-4 py-2 rounded-lg text-sm font-semibold bg-white text-indigo-700 shadow-sm transition inline-flex items-center gap-1.5">
-          <i data-lucide="calendar" class="w-4 h-4"></i> 캘린더 · 일정
+          <i data-lucide="calendar" class="w-4 h-4"></i> 일정 관리
         </button>
         <button data-view="finance" type="button" class="view-tab px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition inline-flex items-center gap-1.5">
-          <i data-lucide="pie-chart" class="w-4 h-4"></i> 가계부 · 정기결제
+          <i data-lucide="pie-chart" class="w-4 h-4"></i> 가계부 관리
         </button>
         <button data-view="vehicle" type="button" class="view-tab px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition inline-flex items-center gap-1.5">
           <i data-lucide="car" class="w-4 h-4"></i> 차량 관리
         </button>
         <button data-view="invest" type="button" class="view-tab px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition inline-flex items-center gap-1.5">
           <i data-lucide="trending-up" class="w-4 h-4"></i> 투자 관리
+        </button>
+        <button data-view="realestate" type="button" class="view-tab px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition inline-flex items-center gap-1.5">
+          <i data-lucide="building-2" class="w-4 h-4"></i> 부동산 관리
         </button>
       </div>
 
@@ -601,6 +604,95 @@
       </section>
     </div>
 
+    <!-- =================================================================== -->
+    <!-- VIEW 5: Real Estate Management ('부동산관리' 시트 연동)             -->
+    <!-- =================================================================== -->
+    <div id="view-realestate" class="hidden space-y-6">
+      <!-- Top Action Bar -->
+      <div class="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+            <i data-lucide="building-2" class="w-5 h-5 text-indigo-600"></i> 부동산 관리
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">보유 자산 시세, 주담대 잔액, 임대·임차 계약 및 세금 일정을 시트(부동산관리)와 실시간 연동합니다.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" data-re-add="자산" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 transition">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i> 자산 추가
+          </button>
+          <button type="button" data-re-add="계약" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 transition">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i> 계약 추가
+          </button>
+          <button type="button" data-re-add="체크" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 transition">
+            <i data-lucide="check-square" class="w-3.5 h-3.5"></i> 체크 추가
+          </button>
+        </div>
+      </div>
+
+      <!-- 4 KPI Cards -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500">보유 부동산 시세</p>
+          <p id="re-kpi-market" class="mt-2 text-2xl font-bold text-slate-900">₩0</p>
+          <p id="re-kpi-asset-cnt" class="mt-1 text-xs text-slate-400">자산 0건</p>
+        </div>
+        <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500">주담대 잔액</p>
+          <p id="re-kpi-loan" class="mt-2 text-2xl font-bold text-rose-600">₩0</p>
+          <p id="re-kpi-ltv" class="mt-1 text-xs text-slate-400">LTV 0.0%</p>
+        </div>
+        <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500">순자산 (시세 − 대출)</p>
+          <p id="re-kpi-equity" class="mt-2 text-2xl font-bold text-indigo-700">₩0</p>
+          <p class="mt-1 text-xs text-slate-400">현재 시세 기준</p>
+        </div>
+        <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500">월 순현금흐름</p>
+          <p id="re-kpi-cashflow" class="mt-2 text-2xl font-bold text-slate-900">₩0</p>
+          <p id="re-kpi-cashflow-note" class="mt-1 text-xs text-slate-400">임대 − 임차 − 주담대</p>
+        </div>
+      </section>
+
+      <!-- Card 1: 보유 자산 · 주담대 현황 -->
+      <section class="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg flex items-center justify-center bg-indigo-50 text-indigo-700"><i data-lucide="home" class="w-4 h-4"></i></span>
+            보유 자산 · 주담대 현황
+            <span id="re-assets-count" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0건</span>
+          </h3>
+          <button type="button" data-re-add="자산" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800">+ 자산 등록</button>
+        </div>
+        <div id="re-assets-list" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- Card 2: 임대 · 거주 계약 관리 -->
+      <section class="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg flex items-center justify-center bg-emerald-50 text-emerald-700"><i data-lucide="file-text" class="w-4 h-4"></i></span>
+            임대 · 거주 계약 관리
+            <span id="re-contracts-count" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0건</span>
+          </h3>
+          <button type="button" data-re-add="계약" class="text-xs font-semibold text-emerald-600 hover:text-emerald-800">+ 계약 등록</button>
+        </div>
+        <div id="re-contracts-list" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- Card 3: 세금 · 유지비 체크리스트 -->
+      <section class="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg flex items-center justify-center bg-amber-50 text-amber-700"><i data-lucide="clipboard-check" class="w-4 h-4"></i></span>
+            세금 · 유지비 체크리스트
+            <span id="re-checks-count" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0건</span>
+          </h3>
+          <button type="button" data-re-add="체크" class="text-xs font-semibold text-amber-700 hover:text-amber-900">+ 체크 추가</button>
+        </div>
+        <div id="re-checks-list" class="space-y-2.5"></div>
+      </section>
+    </div>
+
     <footer class="pt-2 pb-6 text-center text-xs text-slate-400 space-y-1">
       <p>Google 캘린더 · 김씨네 가계부 · 정기결제 실시간 연동 (Asia/Seoul)</p>
       <p id="footer-sync-time">마지막 동기화: -</p>
@@ -900,6 +992,7 @@
       investmentData: { fxRate: 0, fxMode: 'auto', fxSource: 'auto', items: [], summary: { kr: { count: 0, buyKRW: 0, evalKRW: 0, profitKRW: 0, returnPct: 0, weightPct: 0 }, us: { count: 0, buyKRW: 0, evalKRW: 0, profitKRW: 0, returnPct: 0, weightPct: 0 }, total: { count: 0, buyKRW: 0, evalKRW: 0, profitKRW: 0, returnPct: 0, weightPct: 0 } } },
       investFilter: 'all',
       investChartMode: 'bucket',
+      realEstateData: { items: [], assets: [], contracts: [], checks: [], summary: { totalMarketValue: 0, totalMortgagePrincipal: 0, totalMortgageBalance: 0, netEquity: 0, ltvPct: 0, monthlyRentIncome: 0, monthlyRentExpense: 0, recurringMortgage: 0, monthlyNetCashflow: 0 } },
       taxLimitData: { year: new Date().getFullYear(), pensionPaid: 0, irpPaid: 0, isaPaid: 0, combinedPaid: 0, pensionDeductible: 0, combinedDeductible: 0, taxRate: 13.2, estimatedCredit: 0, pensionRemaining: 6000000, combinedRemaining: 9000000, isaRemaining: 20000000, note: '' },
       searchQuery: '',
       includePast: false,
@@ -1127,6 +1220,7 @@
           if (bundle.investmentData.taxLimitData) state.taxLimitData = bundle.investmentData.taxLimitData;
         }
         if (bundle.taxLimitData) state.taxLimitData = bundle.taxLimitData;
+        if (bundle.realEstateData) state.realEstateData = bundle.realEstateData;
         if (bundle.vehicleData) {
           state.vehicleMeta = bundle.vehicleData.meta || state.vehicleMeta;
           state.vehicleItems = bundle.vehicleData.items || [];
@@ -2084,11 +2178,202 @@
       document.getElementById('tax-limit-modal').classList.remove('hidden');
     }
 
+
+    function syncReModalFields() {
+      const sec = document.getElementById('re-section').value;
+      document.getElementById('re-asset-fields').classList.toggle('hidden', sec !== '자산');
+      document.getElementById('re-contract-fields').classList.toggle('hidden', sec !== '계약');
+    }
+
+    function openRealEstateModal(sectionDefault, item) {
+      const isEdit = Boolean(item);
+      document.getElementById('re-modal-title').textContent = isEdit ? '부동산 항목 수정' : '부동산 항목 추가';
+      document.getElementById('re-id').value = isEdit ? item.id : '';
+      const sec = isEdit ? item.section : (sectionDefault || '자산');
+      document.getElementById('re-section').value = sec;
+      document.getElementById('re-category').value = isEdit ? (item.category || '') : (sec === '자산' ? '자가' : sec === '계약' ? '임대' : '세금');
+      document.getElementById('re-name').value = isEdit ? item.name : '';
+      document.getElementById('re-purchase').value = isEdit ? (item.purchasePrice || '') : '';
+      document.getElementById('re-market').value = isEdit ? (item.marketValue || '') : '';
+      document.getElementById('re-loan-principal').value = isEdit ? (item.loanPrincipal || '') : '';
+      document.getElementById('re-loan-balance').value = isEdit ? (item.loanBalance || '') : '';
+      document.getElementById('re-rate').value = isEdit ? (item.interestRate || '') : '';
+      document.getElementById('re-installment').value = isEdit ? (item.installment || '') : '';
+      document.getElementById('re-deposit').value = isEdit ? (item.deposit || '') : '';
+      document.getElementById('re-monthly-rent').value = isEdit ? (item.monthlyRent || '') : '';
+      document.getElementById('re-start-date').value = isEdit ? formatDateYMD(item.startDate || '') : '';
+      document.getElementById('re-end-date').value = isEdit ? formatDateYMD(item.endDate || '') : '';
+      document.getElementById('re-pay-day').value = isEdit ? (item.payDay || '') : '';
+      document.getElementById('re-status').value = isEdit ? (item.status || '예정') : (sec === '자산' ? '양호' : '예정');
+      document.getElementById('re-note').value = isEdit ? (item.note || '') : '';
+      syncReModalFields();
+      document.getElementById('re-modal').classList.remove('hidden');
+    }
+
+    function renderRealEstate() {
+      const d = state.realEstateData || {};
+      const s = d.summary || {};
+      const assets = d.assets || [];
+      const contracts = d.contracts || [];
+      const checks = d.checks || [];
+
+      document.getElementById('re-kpi-market').textContent = formatKRW(s.totalMarketValue || 0);
+      document.getElementById('re-kpi-asset-cnt').textContent = `자산 ${assets.length}건`;
+      document.getElementById('re-kpi-loan').textContent = formatKRW(s.totalMortgageBalance || 0);
+      document.getElementById('re-kpi-ltv').textContent = `LTV ${(s.ltvPct || 0).toFixed(1)}%`;
+      const eq = Number(s.netEquity || 0);
+      const eqEl = document.getElementById('re-kpi-equity');
+      eqEl.textContent = (eq < 0 ? '-' : '') + formatKRW(Math.abs(eq));
+      eqEl.className = `mt-2 text-2xl font-bold ${eq >= 0 ? 'text-indigo-700' : 'text-rose-600'}`;
+
+      const cf = Number(s.monthlyNetCashflow || 0);
+      const cfEl = document.getElementById('re-kpi-cashflow');
+      cfEl.textContent = `${cf > 0 ? '+' : (cf < 0 ? '-' : '')}${formatKRW(Math.abs(cf))}`;
+      cfEl.className = `mt-2 text-2xl font-bold ${cf >= 0 ? 'text-emerald-700' : 'text-rose-600'}`;
+      document.getElementById('re-kpi-cashflow-note').textContent =
+        `임대 ${formatKRW(s.monthlyRentIncome || 0)} − 임차 ${formatKRW(s.monthlyRentExpense || 0)} − 주담대 ${formatKRW(s.recurringMortgage || 0)}`;
+
+      document.getElementById('re-assets-count').textContent = `${assets.length}건`;
+      document.getElementById('re-contracts-count').textContent = `${contracts.length}건`;
+      document.getElementById('re-checks-count').textContent = `${checks.length}건`;
+
+      const statusBadgeCls = (st) => {
+        if (st === '완료' || st === '양호') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        if (st === '확인필요') return 'bg-rose-50 text-rose-700 border-rose-200';
+        if (st === '진행중') return 'bg-indigo-50 text-indigo-700 border-indigo-200';
+        return 'bg-amber-50 text-amber-700 border-amber-200';
+      };
+
+      // Assets
+      const aWrap = document.getElementById('re-assets-list');
+      if (!assets.length) {
+        aWrap.innerHTML = `<div class="col-span-full py-10 text-center text-xs text-slate-400 bg-slate-50 border border-dashed border-slate-200 rounded-xl">등록된 부동산 자산이 없습니다. 우측 상단 <strong>+ 자산 등록</strong>으로 추가해 보세요.</div>`;
+      } else {
+        aWrap.innerHTML = assets.map((it) => {
+          const ltv = it.marketValue > 0 ? Math.min(100, (it.loanBalance / it.marketValue) * 100) : 0;
+          const repaid = it.loanPrincipal > 0 ? Math.max(0, Math.min(100, ((it.loanPrincipal - it.loanBalance) / it.loanPrincipal) * 100)) : 0;
+          const gain = (it.marketValue || 0) - (it.purchasePrice || 0);
+          return `<div class="rounded-xl border border-slate-200 bg-slate-50/60 p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-bold border border-indigo-200">${escapeHtml(it.category || '자산')}</span>
+                  ${it.installment ? `<span class="px-2 py-0.5 rounded-full bg-white text-slate-600 border border-slate-200 font-semibold">${escapeHtml(it.installment)}</span>` : ''}
+                  ${it.interestRate > 0 ? `<span class="px-2 py-0.5 rounded-full bg-white text-slate-600 border border-slate-200">연 ${it.interestRate.toFixed(2)}%</span>` : ''}
+                </div>
+                <h4 class="text-sm font-bold text-slate-900 mt-1">${escapeHtml(it.name)}</h4>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-re-edit="${escapeHtml(it.id)}" class="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-indigo-600"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                <button type="button" data-re-del="${escapeHtml(it.id)}" class="p-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 hover:bg-rose-100"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+              <div><span class="text-slate-400">매입가:</span> <strong class="text-slate-700">${formatKRW(it.purchasePrice)}</strong></div>
+              <div><span class="text-slate-400">현재시세:</span> <strong class="text-slate-900">${formatKRW(it.marketValue)}</strong></div>
+              <div><span class="text-slate-400">대출원금:</span> ${formatKRW(it.loanPrincipal)}</div>
+              <div><span class="text-slate-400">대출잔액:</span> <strong class="text-rose-600">${formatKRW(it.loanBalance)}</strong></div>
+              <div><span class="text-slate-400">시세차익:</span> <strong class="${gain >= 0 ? 'text-rose-600' : 'text-blue-600'}">${gain >= 0 ? '+' : '-'}${formatKRW(Math.abs(gain))}</strong></div>
+              <div><span class="text-slate-400">만기일:</span> ${escapeHtml(formatDateYMD(it.endDate) || '-')}</div>
+            </div>
+            <div class="space-y-1.5 pt-1">
+              <div class="flex justify-between text-[11px]"><span class="text-slate-500 font-semibold">LTV</span><span class="font-bold text-slate-700">${ltv.toFixed(1)}%</span></div>
+              <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden"><div class="h-full bg-indigo-500 rounded-full" style="width:${ltv.toFixed(1)}%"></div></div>
+              <div class="flex justify-between text-[11px] pt-1"><span class="text-slate-500 font-semibold">주담대 상환 진행률</span><span class="font-bold text-emerald-700">${repaid.toFixed(1)}%</span></div>
+              <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden"><div class="h-full bg-emerald-500 rounded-full" style="width:${repaid.toFixed(1)}%"></div></div>
+            </div>
+            ${it.note ? `<p class="text-[11px] text-slate-600 bg-white border border-slate-100 rounded-lg px-2.5 py-1.5">${escapeHtml(it.note)}</p>` : ''}
+          </div>`;
+        }).join('');
+      }
+
+      // Contracts
+      const cWrap = document.getElementById('re-contracts-list');
+      if (!contracts.length) {
+        cWrap.innerHTML = `<div class="col-span-full py-10 text-center text-xs text-slate-400 bg-slate-50 border border-dashed border-slate-200 rounded-xl">등록된 임대·임차 계약이 없습니다. 우측 상단 <strong>+ 계약 등록</strong>으로 추가해 보세요.</div>`;
+      } else {
+        cWrap.innerHTML = contracts.map((it) => {
+          const isLandlord = it.category === '임대';
+          const endYmd = formatDateYMD(it.endDate);
+          const dday = endYmd && /^\d{4}-\d{2}-\d{2}$/.test(endYmd) ? formatDDay(diffDays(endYmd)) : '';
+          return `<div class="rounded-xl border ${isLandlord ? 'border-emerald-200 bg-emerald-50/40' : 'border-slate-200 bg-slate-50/60'} p-4 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <span class="px-2 py-0.5 rounded-full font-bold ${isLandlord ? 'bg-emerald-600 text-white' : 'bg-slate-700 text-white'}">${escapeHtml(it.category || '계약')}</span>
+                  ${dday ? `<span class="px-2 py-0.5 rounded-full bg-white text-indigo-700 border border-indigo-200 font-bold">${dday}</span>` : ''}
+                </div>
+                <h4 class="text-sm font-bold text-slate-900 mt-1">${escapeHtml(it.name)}</h4>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-re-edit="${escapeHtml(it.id)}" class="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-indigo-600"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                <button type="button" data-re-del="${escapeHtml(it.id)}" class="p-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 hover:bg-rose-100"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-slate-700">
+              <div><span class="text-slate-400">보증금:</span> <strong>${formatKRW(it.deposit)}</strong></div>
+              <div><span class="text-slate-400">월세:</span> <strong class="${isLandlord ? 'text-emerald-700' : 'text-rose-600'}">${isLandlord ? '+' : '-'}${formatKRW(it.monthlyRent)}</strong></div>
+              <div><span class="text-slate-400">납부일:</span> ${escapeHtml(it.payDay || '-')}</div>
+              <div><span class="text-slate-400">계약기간:</span> ${escapeHtml(formatDateYMD(it.startDate) || '-')} ~ ${escapeHtml(endYmd || '-')}</div>
+            </div>
+            ${it.note ? `<p class="text-[11px] text-slate-600 bg-white border border-slate-100 rounded-lg px-2.5 py-1.5">${escapeHtml(it.note)}</p>` : ''}
+          </div>`;
+        }).join('');
+      }
+
+      // Checks
+      const kWrap = document.getElementById('re-checks-list');
+      if (!checks.length) {
+        kWrap.innerHTML = `<div class="py-8 text-center text-xs text-slate-400 bg-slate-50 border border-dashed border-slate-200 rounded-xl">등록된 체크리스트 항목이 없습니다.</div>`;
+      } else {
+        kWrap.innerHTML = checks.map((it) => {
+          const endYmd = formatDateYMD(it.endDate);
+          const dday = endYmd && /^\d{4}-\d{2}-\d{2}$/.test(endYmd) ? formatDDay(diffDays(endYmd)) : '';
+          return `<div class="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-200 bg-slate-50/70">
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span class="px-2 py-0.5 rounded-full border font-bold ${statusBadgeCls(it.status)}">${escapeHtml(it.status || '예정')}</span>
+                <span class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 font-semibold">${escapeHtml(it.category || '체크')}</span>
+                ${endYmd ? `<span class="text-slate-500">${escapeHtml(endYmd)}</span>` : ''}
+                ${dday ? `<span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-bold">${dday}</span>` : ''}
+                ${it.payDay ? `<span class="text-slate-400">${escapeHtml(it.payDay)}</span>` : ''}
+              </div>
+              <p class="text-sm font-bold text-slate-900 truncate">${escapeHtml(it.name)}</p>
+              ${it.note ? `<p class="text-xs text-slate-500 truncate">${escapeHtml(it.note)}</p>` : ''}
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" data-re-edit="${escapeHtml(it.id)}" class="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-indigo-600"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+              <button type="button" data-re-del="${escapeHtml(it.id)}" class="p-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 hover:bg-rose-100"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+            </div>
+          </div>`;
+        }).join('');
+      }
+
+      const reView = document.getElementById('view-realestate');
+      reView.querySelectorAll('[data-re-edit]').forEach((btn) => btn.addEventListener('click', () => {
+        const it = (d.items || []).find((x) => x.id === btn.dataset.reEdit);
+        if (it) openRealEstateModal(it.section, it);
+      }));
+      reView.querySelectorAll('[data-re-del]').forEach((btn) => btn.addEventListener('click', () => {
+        setSyncing(true, '부동산 항목 삭제 중...');
+        apiCall('deleteRealEstate', { id: btn.dataset.reDel })
+          .then((res) => {
+            setSyncing(false);
+            if (res.realEstateData) state.realEstateData = res.realEstateData;
+            showToast(res.message || '삭제되었습니다.', 'success');
+            renderRealEstate();
+          })
+          .catch((e) => { setSyncing(false); showToast(e.message, 'error'); });
+      }));
+      if (window.lucide) lucide.createIcons();
+    }
+
     function renderAll() {
       document.getElementById('view-calendar').classList.toggle('hidden', state.view !== 'calendar');
       document.getElementById('view-finance').classList.toggle('hidden', state.view !== 'finance');
       document.getElementById('view-vehicle').classList.toggle('hidden', state.view !== 'vehicle');
       document.getElementById('view-invest').classList.toggle('hidden', state.view !== 'invest');
+      document.getElementById('view-realestate').classList.toggle('hidden', state.view !== 'realestate');
       document.getElementById('calendar-window-controls').classList.toggle('hidden', state.view !== 'calendar');
       document.querySelectorAll('.view-tab').forEach((b) => {
         const active = b.dataset.view === state.view;
@@ -2100,6 +2385,7 @@
       renderFinance();
       renderVehicle();
       renderInvestments();
+      renderRealEstate();
     }
 
     function jumpToDate(ds) {
@@ -2182,6 +2468,47 @@
     // =========================================================================
     document.addEventListener('DOMContentLoaded', () => {
       document.querySelectorAll('.view-tab').forEach((b) => b.addEventListener('click', () => { state.view = b.dataset.view; renderAll(); }));
+
+      // Real Estate tab controls
+      document.querySelectorAll('[data-re-add]').forEach((btn) => btn.addEventListener('click', () => {
+        openRealEstateModal(btn.dataset.reAdd, null);
+      }));
+      document.getElementById('re-section').addEventListener('change', syncReModalFields);
+      document.getElementById('btn-close-re').addEventListener('click', () => document.getElementById('re-modal').classList.add('hidden'));
+      document.getElementById('btn-cancel-re').addEventListener('click', () => document.getElementById('re-modal').classList.add('hidden'));
+      document.getElementById('re-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const payload = {
+          id: document.getElementById('re-id').value.trim(),
+          section: document.getElementById('re-section').value,
+          category: document.getElementById('re-category').value.trim(),
+          name: document.getElementById('re-name').value.trim(),
+          purchasePrice: document.getElementById('re-purchase').value || 0,
+          marketValue: document.getElementById('re-market').value || 0,
+          loanPrincipal: document.getElementById('re-loan-principal').value || 0,
+          loanBalance: document.getElementById('re-loan-balance').value || 0,
+          interestRate: document.getElementById('re-rate').value || 0,
+          installment: document.getElementById('re-installment').value.trim(),
+          deposit: document.getElementById('re-deposit').value || 0,
+          monthlyRent: document.getElementById('re-monthly-rent').value || 0,
+          startDate: document.getElementById('re-start-date').value,
+          endDate: document.getElementById('re-end-date').value,
+          payDay: document.getElementById('re-pay-day').value.trim(),
+          status: document.getElementById('re-status').value,
+          note: document.getElementById('re-note').value.trim()
+        };
+        setSyncing(true, '부동산 항목 저장 중...');
+        apiCall('saveRealEstate', { payload })
+          .then((res) => {
+            setSyncing(false);
+            if (res.realEstateData) state.realEstateData = res.realEstateData;
+            document.getElementById('re-modal').classList.add('hidden');
+            showToast(res.message || '저장되었습니다.', 'success');
+            renderRealEstate();
+          })
+          .catch((err) => { setSyncing(false); showToast(err.message, 'error'); });
+      });
+
       document.getElementById('btn-refresh').addEventListener('click', fetchAll);
       document.getElementById('btn-open-create').addEventListener('click', () => openEventModal(null));
       document.getElementById('btn-add-selected-date').addEventListener('click', () => openEventModal(null));
@@ -2666,6 +2993,80 @@
     </div>
   </div>
   <!-- Tax Limit Modal -->
+  <!-- Real Estate CRUD Modal -->
+  <div id="re-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+        <h3 id="re-modal-title" class="text-lg font-bold text-slate-900">부동산 항목 추가</h3>
+        <button id="btn-close-re" type="button" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="re-form" class="p-6 space-y-4">
+        <input id="re-id" type="hidden" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">섹션 *</label>
+            <select id="re-section" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50">
+              <option value="자산">자산 (매입·시세·주담대)</option>
+              <option value="계약">계약 (임대·임차)</option>
+              <option value="체크">체크 (세금·유지비·갱신)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">구분</label>
+            <input id="re-category" type="text" placeholder="자가 / 임대 / 임차 / 세금" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">물건명 / 항목명 *</label>
+          <input id="re-name" type="text" required placeholder="예: 자가 주택, 재산세 (7월)" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+        </div>
+
+        <div id="re-asset-fields" class="space-y-3">
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">매입가 (원)</label><input id="re-purchase" type="number" min="0" step="10000" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">현재시세 (원)</label><input id="re-market" type="number" min="0" step="10000" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">주담대 원금 (원)</label><input id="re-loan-principal" type="number" min="0" step="10000" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">대출 잔액 (원)</label><input id="re-loan-balance" type="number" min="0" step="10000" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">금리 (%)</label><input id="re-rate" type="number" min="0" step="0.01" placeholder="예: 3.45" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">진행 회차</label><input id="re-installment" type="text" placeholder="예: 12/360회차" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+          </div>
+        </div>
+
+        <div id="re-contract-fields" class="hidden space-y-3">
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">보증금 (원)</label><input id="re-deposit" type="number" min="0" step="10000" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">월세 (원)</label><input id="re-monthly-rent" type="number" min="0" step="10000" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">시작일 (선택)</label><input id="re-start-date" type="date" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">만기/예정일</label><input id="re-end-date" type="date" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">납부일/주기</label><input id="re-pay-day" type="text" placeholder="예: 매월 25일 / 매년 7월" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">상태</label>
+            <select id="re-status" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50">
+              <option value="예정">예정</option>
+              <option value="진행중">진행중</option>
+              <option value="양호">양호</option>
+              <option value="완료">완료</option>
+              <option value="확인필요">확인필요</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">메모</label>
+          <input id="re-note" type="text" placeholder="계약 조건, 납부 참고사항 등" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="btn-cancel-re" type="button" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50">취소</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700">시트에 저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div id="tax-limit-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md">
       <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
