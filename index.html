@@ -58,7 +58,7 @@
       <div class="space-y-1.5">
         <div class="flex flex-wrap items-center gap-2">
           <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">
-            <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i> JJIN's Dashboard · v4.5.2
+            <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i> JJIN's Dashboard · v4.6
           </span>
           <button id="btn-open-auth" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 transition"><i data-lucide="settings" class="w-3.5 h-3.5"></i>연결 설정</button>
           <span id="sync-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">
@@ -598,6 +598,52 @@
         </div>
       </section>
 
+      <!-- Card 0 (v4.6): 보유 · 관심 단지 실거래가 추적 -->
+      <section class="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg flex items-center justify-center bg-teal-50 text-teal-700"><i data-lucide="trending-up" class="w-4 h-4"></i></span>
+              보유 · 관심 단지 실거래가 추적
+              <span id="re-watch-count" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0곳</span>
+            </h3>
+            <p id="re-apt-updated" class="text-[11px] text-slate-400 mt-0.5">국토교통부 실거래가 OpenAPI · 최근 6개월 (6시간 캐시)</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-apt-refresh" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 transition">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> 실거래가 새로고침
+            </button>
+            <button type="button" data-re-add="시세추적" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-teal-600 text-white text-xs font-semibold hover:bg-teal-700 transition">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> 단지 추가
+            </button>
+          </div>
+        </div>
+
+        <div id="re-apt-key-banner" class="hidden rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-xs text-amber-800 flex items-start gap-2">
+          <i data-lucide="key-round" class="w-4 h-4 shrink-0 mt-0.5 text-amber-600"></i>
+          <div>
+            <strong>실거래가 자동 연동 안내:</strong> 공공데이터포털 무료 인증키를 Apps Script 스크립트 속성 <code>MOLIT_API_KEY</code>에 넣으면 실거래가가 자동 연동됩니다. 인증키 설정 전에도 아래 카드에서 <strong>수동 KB시세</strong> 입력과 시세 바로가기를 사용할 수 있습니다.
+          </div>
+        </div>
+
+        <div id="re-apt-gap-banner" class="hidden rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-3 text-xs text-indigo-900 flex flex-wrap items-center justify-between gap-2"></div>
+
+        <div id="re-watch-list" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+
+        <div id="re-apt-chart-wrap" class="hidden pt-2 border-t border-slate-100 space-y-2">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-bold text-slate-700">최근 6개월 실거래가 추이</h4>
+            <span class="text-[11px] text-slate-400">단위: 억 원</span>
+          </div>
+          <div class="h-56 w-full"><canvas id="apt-trend-chart"></canvas></div>
+        </div>
+
+        <div id="re-apt-trades-wrap" class="hidden pt-2 border-t border-slate-100 space-y-2">
+          <h4 class="text-xs font-bold text-slate-700">최근 실거래 내역</h4>
+          <div id="re-apt-trades-list" class="overflow-x-auto"></div>
+        </div>
+      </section>
+
       <!-- Card 1: 보유 자산 · 주담대 현황 -->
       <section class="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
         <div class="flex items-center justify-between gap-2">
@@ -951,7 +997,9 @@
       investmentData: { fxRate: 0, fxMode: 'auto', fxSource: 'auto', items: [], summary: { kr: { count: 0, buyKRW: 0, evalKRW: 0, profitKRW: 0, returnPct: 0, weightPct: 0 }, us: { count: 0, buyKRW: 0, evalKRW: 0, profitKRW: 0, returnPct: 0, weightPct: 0 }, total: { count: 0, buyKRW: 0, evalKRW: 0, profitKRW: 0, returnPct: 0, weightPct: 0 } } },
       investFilter: 'all',
       investChartMode: 'bucket',
-      realEstateData: { items: [], assets: [], contracts: [], checks: [], summary: { totalMarketValue: 0, totalMortgagePrincipal: 0, totalMortgageBalance: 0, netEquity: 0, ltvPct: 0, monthlyRentIncome: 0, monthlyRentExpense: 0, recurringMortgage: 0, monthlyNetCashflow: 0 } },
+      realEstateData: { items: [], assets: [], contracts: [], checks: [], watchlist: [], summary: { totalMarketValue: 0, totalMortgagePrincipal: 0, totalMortgageBalance: 0, netEquity: 0, ltvPct: 0, monthlyRentIncome: 0, monthlyRentExpense: 0, monthlyRentDiff: 0, recurringMortgage: 0, monthlyNetCashflow: 0 } },
+      aptPrices: { ok: true, needsKey: false, complexes: [], gap: null, updatedAt: '' },
+      aptTrendChart: null,
       taxLimitData: { year: new Date().getFullYear(), pensionPaid: 0, irpPaid: 0, isaPaid: 0, combinedPaid: 0, pensionDeductible: 0, combinedDeductible: 0, taxRate: 13.2, estimatedCredit: 0, pensionRemaining: 6000000, combinedRemaining: 9000000, isaRemaining: 20000000, note: '' },
       searchQuery: '',
       includePast: false,
@@ -1181,6 +1229,7 @@
         }
         if (bundle.taxLimitData) state.taxLimitData = bundle.taxLimitData;
         if (bundle.realEstateData) state.realEstateData = bundle.realEstateData;
+        if (bundle.aptPrices) state.aptPrices = bundle.aptPrices;
         if (bundle.vehicleData) {
           state.vehicleMeta = bundle.vehicleData.meta || state.vehicleMeta;
           state.vehicleItems = bundle.vehicleData.items || [];
@@ -2327,6 +2376,8 @@
       const sec = document.getElementById('re-section').value;
       document.getElementById('re-asset-fields').classList.toggle('hidden', sec !== '자산');
       document.getElementById('re-contract-fields').classList.toggle('hidden', sec !== '계약');
+      const wf = document.getElementById('re-watch-fields');
+      if (wf) wf.classList.toggle('hidden', sec !== '시세추적');
     }
 
     function openRealEstateModal(sectionDefault, item) {
@@ -2335,7 +2386,7 @@
       document.getElementById('re-id').value = isEdit ? item.id : '';
       const sec = isEdit ? item.section : (sectionDefault || '자산');
       document.getElementById('re-section').value = sec;
-      document.getElementById('re-category').value = isEdit ? (item.category || '') : (sec === '자산' ? '자가' : sec === '계약' ? '임대' : '세금');
+      document.getElementById('re-category').value = isEdit ? (item.category || '') : (sec === '자산' ? '자가' : sec === '계약' ? '임대' : sec === '시세추적' ? '관심' : '세금');
       document.getElementById('re-name').value = isEdit ? item.name : '';
       document.getElementById('re-purchase').value = isEdit ? (item.purchasePrice || '') : '';
       document.getElementById('re-market').value = isEdit ? (item.marketValue || '') : '';
@@ -2350,8 +2401,266 @@
       document.getElementById('re-pay-day').value = isEdit ? (item.payDay || '') : '';
       document.getElementById('re-status').value = isEdit ? (item.status || '예정') : (sec === '자산' ? '양호' : '예정');
       document.getElementById('re-note').value = isEdit ? (item.note || '') : '';
+      if (document.getElementById('re-watch-lawd')) {
+        document.getElementById('re-watch-lawd').value = isEdit ? (item.lawdCd || item.payDay || '') : '';
+        document.getElementById('re-watch-keyword').value = isEdit ? (item.keyword || item.installment || '') : '';
+        document.getElementById('re-watch-kb').value = isEdit ? (item.manualKbPrice || item.marketValue || '') : '';
+        document.getElementById('re-watch-area').value = isEdit ? (item.areaFilter || item.interestRate || '') : '';
+      }
       syncReModalFields();
       document.getElementById('re-modal').classList.remove('hidden');
+    }
+
+    function formatEok(won) {
+      const n = Number(won || 0);
+      if (!n) return '-';
+      const eok = n / 100000000;
+      if (Math.abs(eok) >= 1) {
+        return `${eok.toFixed(2).replace(/\.?0+$/, '')}억`;
+      }
+      return `${Math.round(n / 10000).toLocaleString('ko-KR')}만`;
+    }
+
+    function refreshAptPrices(forceRefresh) {
+      const btn = document.getElementById('btn-apt-refresh');
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i> 조회 중...';
+        if (window.lucide) lucide.createIcons();
+      }
+      callApi('getAptPrices', { forceRefresh: Boolean(forceRefresh) })
+        .then((res) => {
+          if (res && res.ok !== false) {
+            state.aptPrices = res;
+            showToast(res.needsKey ? 'MOLIT_API_KEY가 아직 설정되지 않았습니다.' : '실거래가 시세를 업데이트했습니다.', res.needsKey ? 'info' : 'success');
+          } else {
+            showToast((res && res.error) || '실거래가 조회에 실패했습니다.', 'error');
+          }
+        })
+        .catch((err) => showToast('실거래가 조회 오류: ' + err.message, 'error'))
+        .finally(() => {
+          if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '<i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> 실거래가 새로고침';
+          }
+          renderAptWatchlist();
+          if (window.lucide) lucide.createIcons();
+        });
+    }
+
+    function renderAptWatchlist() {
+      const wrap = document.getElementById('re-watch-list');
+      if (!wrap) return;
+      const re = state.realEstateData || {};
+      const watchlist = re.watchlist || [];
+      const apt = state.aptPrices || {};
+      const needsKey = Boolean(apt.needsKey);
+
+      const priceMap = {};
+      (apt.complexes || []).forEach((c) => { priceMap[c.id] = c; });
+      const items = watchlist.map((w) => Object.assign({}, w, priceMap[w.id] || {}));
+
+      const cntEl = document.getElementById('re-watch-count');
+      if (cntEl) cntEl.textContent = `${items.length}곳`;
+
+      const updEl = document.getElementById('re-apt-updated');
+      if (updEl) {
+        updEl.textContent = apt.updatedAt
+          ? `국토교통부 실거래가 OpenAPI · 최근 6개월 (${apt.fromCache ? '캐시' : '최신'} ${apt.updatedAt})`
+          : '국토교통부 실거래가 OpenAPI · 최근 6개월 (6시간 캐시)';
+      }
+
+      const keyBanner = document.getElementById('re-apt-key-banner');
+      if (keyBanner) keyBanner.classList.toggle('hidden', !needsKey);
+
+      let gap = apt.gap || null;
+      if (!gap && items.length >= 2) {
+        const priced = items.filter((c) => (Number(c.latestPrice) || Number(c.manualKbPrice)) > 0);
+        if (priced.length >= 2) {
+          const a = priced[0], b = priced[1];
+          const pa = Number(a.latestPrice) || Number(a.manualKbPrice);
+          const pb = Number(b.latestPrice) || Number(b.manualKbPrice);
+          gap = { baseName: a.name, targetName: b.name, basePrice: pa, targetPrice: pb, diff: pb - pa, source: (a.latestPrice && b.latestPrice) ? '실거래가' : '수동/혼합' };
+        }
+      }
+      const gapBanner = document.getElementById('re-apt-gap-banner');
+      if (gapBanner) {
+        if (gap) {
+          const sign = gap.diff > 0 ? '+' : (gap.diff < 0 ? '-' : '');
+          gapBanner.classList.remove('hidden');
+          gapBanner.innerHTML = `<div class="flex items-center gap-2"><i data-lucide="arrow-left-right" class="w-4 h-4 text-indigo-600 shrink-0"></i><span><strong>${escapeHtml(gap.baseName)}</strong> 대비 <strong>${escapeHtml(gap.targetName)}</strong> 가격 차이 (${escapeHtml(gap.source)})</span></div><div class="font-bold text-sm ${gap.diff >= 0 ? 'text-indigo-800' : 'text-emerald-700'}">${sign}${formatEok(Math.abs(gap.diff))} (${sign}${formatKRW(Math.abs(gap.diff))})</div>`;
+        } else {
+          gapBanner.classList.add('hidden');
+        }
+      }
+
+      if (!items.length) {
+        wrap.innerHTML = `<div class="col-span-full py-8 text-center text-xs text-slate-400 bg-slate-50 border border-dashed border-slate-200 rounded-xl">추적 중인 단지가 없습니다. 우측 상단 <strong>+ 단지 추가</strong> 버튼으로 보유·관심 단지를 등록하세요.</div>`;
+      } else {
+        wrap.innerHTML = items.map((c) => {
+          const isOwned = String(c.category || '').indexOf('보유') !== -1;
+          const badgeCls = isOwned ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-teal-50 text-teal-700 border-teal-200';
+          const q = encodeURIComponent(c.name || c.keyword || '');
+          const naverUrl = `https://new.land.naver.com/search?sk=${q}`;
+          const asilUrl = `https://asil.kr/asil/index.jsp?q=${q}`;
+          const kbUrl = `https://kbland.kr/map?searchText=${q}`;
+          const latestVal = Number(c.latestPrice || 0);
+          const kbVal = Number(c.manualKbPrice || 0);
+          return `<div class="rounded-xl border border-slate-200 bg-slate-50/60 p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <span class="px-2 py-0.5 rounded-full font-bold border ${badgeCls}">${escapeHtml(c.category || '관심')}</span>
+                  ${c.lawdCd ? `<span class="px-2 py-0.5 rounded-full bg-white text-slate-500 border border-slate-200 font-mono">코드 ${escapeHtml(c.lawdCd)}</span>` : ''}
+                  ${Number(c.areaFilter) > 0 ? `<span class="px-2 py-0.5 rounded-full bg-white text-slate-500 border border-slate-200">${Number(c.areaFilter)}㎡</span>` : ''}
+                </div>
+                <h4 class="text-sm font-bold text-slate-900 mt-1 truncate">${escapeHtml(c.name)}</h4>
+                ${c.note ? `<p class="text-[11px] text-slate-400 truncate mt-0.5">${escapeHtml(c.note)}</p>` : ''}
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-re-edit="${escapeHtml(c.id)}" class="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-indigo-600"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                <button type="button" data-re-del="${escapeHtml(c.id)}" class="p-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 hover:bg-rose-100"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 bg-white rounded-xl border border-slate-100 p-3">
+              <div>
+                <p class="text-[11px] text-slate-400">최근 실거래가</p>
+                <p class="text-base font-bold text-slate-900 mt-0.5">${latestVal > 0 ? formatEok(latestVal) : '연동 대기'}</p>
+                <p class="text-[11px] text-slate-400 mt-0.5">${latestVal > 0 ? `${escapeHtml(c.latestDate || '-')} · ${c.latestArea || '-'}㎡ · ${escapeHtml(c.latestFloor || '-')}층` : (needsKey ? 'API 키 설정 필요' : '최근 6개월 거래 없음')}</p>
+              </div>
+              <div>
+                <p class="text-[11px] text-slate-400">6개월 평균 / 건수</p>
+                <p class="text-base font-bold text-slate-700 mt-0.5">${Number(c.avgPrice || 0) > 0 ? formatEok(c.avgPrice) : '-'}</p>
+                <p class="text-[11px] text-slate-400 mt-0.5">${Number(c.tradeCount || 0)}건</p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="text-[11px] font-semibold text-slate-500 shrink-0">수동 KB시세</label>
+              <input type="number" min="0" step="1000000" value="${kbVal > 0 ? kbVal : ''}" placeholder="원 단위 입력" data-kb-input="${escapeHtml(c.id)}" class="flex-1 min-w-[120px] px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg" />
+              <button type="button" data-kb-save="${escapeHtml(c.id)}" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-white text-[11px] font-semibold hover:bg-slate-900 transition">저장</button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-200/70">
+              <a href="${naverUrl}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold hover:bg-emerald-100">네이버부동산 ↗</a>
+              <a href="${asilUrl}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 border border-sky-200 text-[11px] font-semibold hover:bg-sky-100">아실 ↗</a>
+              <a href="${kbUrl}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 text-[11px] font-semibold hover:bg-amber-100">KB부동산 ↗</a>
+            </div>
+          </div>`;
+        }).join('');
+
+        wrap.querySelectorAll('[data-kb-save]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-kb-save');
+            const inp = wrap.querySelector(`[data-kb-input="${id}"]`);
+            const target = items.find((x) => x.id === id);
+            if (!target || !inp) return;
+            const kb = Number(inp.value || 0);
+            btn.disabled = true;
+            callApi('saveRealEstate', {
+              payload: {
+                id: target.id,
+                section: '시세추적',
+                category: target.category || '관심',
+                name: target.name,
+                marketValue: kb,
+                interestRate: target.areaFilter || 0,
+                payDay: target.lawdCd || '',
+                installment: target.keyword || target.name,
+                status: target.status || '추적중',
+                note: target.note || ''
+              }
+            }).then((res) => {
+              if (res && res.realEstateData) state.realEstateData = res.realEstateData;
+              showToast('수동 KB시세가 저장되었습니다.', 'success');
+              renderAptWatchlist();
+            }).catch((err) => showToast('저장 실패: ' + err.message, 'error'))
+              .finally(() => { btn.disabled = false; });
+          });
+        });
+
+        wrap.querySelectorAll('[data-re-edit]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-re-edit');
+            const found = (state.realEstateData.items || []).find((x) => x.id === id) || watchlist.find((x) => x.id === id);
+            if (found) openRealEstateModal('시세추적', found);
+          });
+        });
+        wrap.querySelectorAll('[data-re-del]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-re-del');
+            if (!confirm('이 추적 단지를 삭제할까요?')) return;
+            callApi('deleteRealEstate', { id }).then((res) => {
+              if (res && res.realEstateData) state.realEstateData = res.realEstateData;
+              showToast('삭제되었습니다.', 'success');
+              renderRealEstate();
+            }).catch((err) => showToast('삭제 실패: ' + err.message, 'error'));
+          });
+        });
+      }
+
+      const allTrades = [];
+      items.forEach((c) => {
+        (c.trades || []).forEach((t) => {
+          allTrades.push(Object.assign({ complexName: c.name, category: c.category }, t));
+        });
+      });
+      allTrades.sort((a, b) => String(b.dealDate || '').localeCompare(String(a.dealDate || '')));
+
+      const chartWrap = document.getElementById('re-apt-chart-wrap');
+      const tradesWrap = document.getElementById('re-apt-trades-wrap');
+      const tradesList = document.getElementById('re-apt-trades-list');
+
+      if (!allTrades.length) {
+        if (chartWrap) chartWrap.classList.add('hidden');
+        if (tradesWrap) tradesWrap.classList.add('hidden');
+        if (state.aptTrendChart) { state.aptTrendChart.destroy(); state.aptTrendChart = null; }
+        return;
+      }
+
+      if (tradesWrap && tradesList) {
+        tradesWrap.classList.remove('hidden');
+        tradesList.innerHTML = `<table class="w-full text-xs">
+          <thead><tr class="text-slate-400 border-b border-slate-100"><th class="py-2 text-left">거래일</th><th class="py-2 text-left">단지명</th><th class="py-2 text-right">전용면적</th><th class="py-2 text-right">층</th><th class="py-2 text-right">거래금액</th></tr></thead>
+          <tbody>${allTrades.slice(0, 12).map((t) => `<tr class="border-b border-slate-50"><td class="py-2 text-slate-500 whitespace-nowrap">${escapeHtml(t.dealDate || '-')}</td><td class="py-2 font-semibold text-slate-800">${escapeHtml(t.complexName)}</td><td class="py-2 text-right text-slate-500">${t.area || '-'}㎡</td><td class="py-2 text-right text-slate-500">${escapeHtml(t.floor || '-')}층</td><td class="py-2 text-right font-bold text-slate-900 whitespace-nowrap">${formatEok(t.price)}</td></tr>`).join('')}</tbody>
+        </table>`;
+      }
+
+      if (chartWrap && window.Chart) {
+        chartWrap.classList.remove('hidden');
+        const dateSet = Array.from(new Set(allTrades.map((t) => t.dealDate).filter(Boolean))).sort();
+        const palette = ['#4f46e5', '#0d9488', '#d97706', '#e11d48'];
+        const datasets = items.filter((c) => (c.trades || []).length > 0).map((c, ci) => {
+          const byDate = {};
+          c.trades.forEach((t) => { byDate[t.dealDate] = Math.round((t.price / 100000000) * 100) / 100; });
+          return {
+            label: c.name,
+            data: dateSet.map((d) => byDate[d] !== undefined ? byDate[d] : null),
+            borderColor: palette[ci % palette.length],
+            backgroundColor: palette[ci % palette.length],
+            spanGaps: true,
+            tension: 0.25,
+            pointRadius: 3.5,
+            borderWidth: 2
+          };
+        });
+        const ctx = document.getElementById('apt-trend-chart');
+        if (state.aptTrendChart) state.aptTrendChart.destroy();
+        state.aptTrendChart = new Chart(ctx, {
+          type: 'line',
+          data: { labels: dateSet, datasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } },
+            scales: {
+              y: { ticks: { callback: (v) => v + '억', font: { size: 11 } }, grid: { color: '#f1f5f9' } },
+              x: { ticks: { font: { size: 10 }, maxRotation: 30 }, grid: { display: false } }
+            }
+          }
+        });
+      }
     }
 
     function renderRealEstate() {
@@ -2374,8 +2683,10 @@
       const cfEl = document.getElementById('re-kpi-cashflow');
       cfEl.textContent = `${cf > 0 ? '+' : (cf < 0 ? '-' : '')}${formatKRW(Math.abs(cf))}`;
       cfEl.className = `mt-2 text-2xl font-bold ${cf >= 0 ? 'text-emerald-700' : 'text-rose-600'}`;
+      const rentDiff = (s.monthlyRentDiff !== undefined) ? Number(s.monthlyRentDiff) : (Number(s.monthlyRentIncome || 0) - Number(s.monthlyRentExpense || 0));
+      const diffSign = rentDiff > 0 ? '+' : (rentDiff < 0 ? '-' : '');
       document.getElementById('re-kpi-cashflow-note').textContent =
-        `임대 ${formatKRW(s.monthlyRentIncome || 0)} − 임차 ${formatKRW(s.monthlyRentExpense || 0)} − 주담대 ${formatKRW(s.recurringMortgage || 0)}`;
+        `순월세 차익 ${diffSign}${formatKRW(Math.abs(rentDiff))} (임대 ${formatKRW(s.monthlyRentIncome || 0)} − 임차 ${formatKRW(s.monthlyRentExpense || 0)}) · 주담대 ${formatKRW(s.recurringMortgage || 0)}`;
 
       document.getElementById('re-assets-count').textContent = `${assets.length}건`;
       document.getElementById('re-contracts-count').textContent = `${contracts.length}건`;
@@ -2509,6 +2820,7 @@
           })
           .catch((e) => { setSyncing(false); showToast(e.message, 'error'); });
       }));
+      renderAptWatchlist();
       if (window.lucide) lucide.createIcons();
     }
 
@@ -2623,6 +2935,8 @@
       document.getElementById('re-section').addEventListener('change', syncReModalFields);
       document.getElementById('btn-close-re').addEventListener('click', () => document.getElementById('re-modal').classList.add('hidden'));
       document.getElementById('btn-cancel-re').addEventListener('click', () => document.getElementById('re-modal').classList.add('hidden'));
+      const aptRefBtn = document.getElementById('btn-apt-refresh');
+      if (aptRefBtn) aptRefBtn.addEventListener('click', () => refreshAptPrices(true));
       document.getElementById('re-form').addEventListener('submit', (e) => {
         e.preventDefault();
         const payload = {
@@ -2644,6 +2958,13 @@
           status: document.getElementById('re-status').value,
           note: document.getElementById('re-note').value.trim()
         };
+        if (payload.section === '시세추적') {
+          payload.payDay = document.getElementById('re-watch-lawd').value.replace(/[^0-9]/g, '').slice(0, 5);
+          payload.installment = document.getElementById('re-watch-keyword').value.trim() || payload.name;
+          payload.marketValue = document.getElementById('re-watch-kb').value || 0;
+          payload.interestRate = document.getElementById('re-watch-area').value || 0;
+          payload.status = payload.status || '추적중';
+        }
         setSyncing(true, '부동산 항목 저장 중...');
         apiCall('saveRealEstate', { payload })
           .then((res) => {
@@ -3152,6 +3473,7 @@
               <option value="자산">자산 (매입·시세·주담대)</option>
               <option value="계약">계약 (임대·임차)</option>
               <option value="체크">체크 (세금·유지비·갱신)</option>
+              <option value="시세추적">시세추적 (실거래가 관심 단지)</option>
             </select>
           </div>
           <div>
@@ -3173,6 +3495,16 @@
             <div><label class="block text-xs font-semibold text-slate-600 mb-1">금리 (%)</label><input id="re-rate" type="number" min="0" step="0.01" placeholder="예: 3.45" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
             <div><label class="block text-xs font-semibold text-slate-600 mb-1">진행 회차</label><input id="re-installment" type="text" placeholder="예: 12/360회차" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
           </div>
+        </div>
+
+        <div id="re-watch-fields" class="hidden space-y-3">
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">법정동코드 (시군구 5자리) *</label><input id="re-watch-lawd" type="text" maxlength="5" placeholder="예: 11710" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">아파트명 키워드 *</label><input id="re-watch-keyword" type="text" placeholder="실거래가 매칭용" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">수동 KB시세 (원)</label><input id="re-watch-kb" type="number" min="0" step="100000" placeholder="선택 입력" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">전용면적 필터 (㎡)</label><input id="re-watch-area" type="number" min="0" step="0.1" placeholder="0 = 전체 평형" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" /></div>
+          </div>
+          <p class="text-[11px] text-slate-400">구분란에 <strong>보유</strong> 또는 <strong>관심</strong>을 입력하세요. 물건명에는 화면에 표시할 단지 이름을 적으면 됩니다.</p>
         </div>
 
         <div id="re-contract-fields" class="hidden space-y-3">
