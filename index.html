@@ -58,7 +58,7 @@
       <div class="space-y-1.5">
         <div class="flex flex-wrap items-center gap-2">
           <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">
-            <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i> JJIN's Dashboard · v4.6
+            <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i> JJIN's Dashboard · v4.5.2
           </span>
           <button id="btn-open-auth" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 transition"><i data-lucide="settings" class="w-3.5 h-3.5"></i>연결 설정</button>
           <span id="sync-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">
@@ -598,7 +598,7 @@
         </div>
       </section>
 
-      <!-- Card 0 (v4.6): 보유 · 관심 단지 실거래가 추적 -->
+      <!-- Card 0 (v4.6.2): 보유 · 관심 단지 실거래가 추적 -->
       <section class="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -625,6 +625,8 @@
             <strong>실거래가 자동 연동 안내:</strong> 공공데이터포털 무료 인증키를 Apps Script 스크립트 속성 <code>MOLIT_API_KEY</code>에 넣으면 실거래가가 자동 연동됩니다. 인증키 설정 전에도 아래 카드에서 <strong>수동 KB시세</strong> 입력과 시세 바로가기를 사용할 수 있습니다.
           </div>
         </div>
+
+        <div id="re-apt-err-banner" class="hidden rounded-xl border border-rose-200 bg-rose-50/90 px-4 py-3 text-xs text-rose-800 flex items-start gap-2"></div>
 
         <div id="re-apt-gap-banner" class="hidden rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-3 text-xs text-indigo-900 flex flex-wrap items-center justify-between gap-2"></div>
 
@@ -2473,6 +2475,17 @@
       const keyBanner = document.getElementById('re-apt-key-banner');
       if (keyBanner) keyBanner.classList.toggle('hidden', !needsKey);
 
+      const errBanner = document.getElementById('re-apt-err-banner');
+      if (errBanner) {
+        const apiErr = String(apt.error || '').trim();
+        if (!needsKey && apiErr) {
+          errBanner.classList.remove('hidden');
+          errBanner.innerHTML = `<i data-lucide="alert-circle" class="w-4 h-4 shrink-0 mt-0.5 text-rose-600"></i><div><strong>실거래가 OpenAPI 응답 오류:</strong> ${escapeHtml(apiErr)}<p class="mt-0.5 text-[11px] text-rose-600">Apps Script 편집기에서 <code>testMolitApi()</code> 함수를 실행해 HTTP 상태·resultCode·인증키 반영 여부를 바로 확인할 수 있습니다. (오류 응답은 캐시하지 않습니다)</p></div>`;
+        } else {
+          errBanner.classList.add('hidden');
+        }
+      }
+
       let gap = apt.gap || null;
       if (!gap && items.length >= 2) {
         const priced = items.filter((c) => (Number(c.latestPrice) || Number(c.manualKbPrice)) > 0);
@@ -2526,8 +2539,8 @@
             <div class="grid grid-cols-2 gap-2.5 bg-white rounded-xl border border-slate-100 p-3">
               <div>
                 <p class="text-[11px] text-slate-400">최근 실거래가</p>
-                <p class="text-base font-bold text-slate-900 mt-0.5">${latestVal > 0 ? formatEok(latestVal) : '연동 대기'}</p>
-                <p class="text-[11px] text-slate-400 mt-0.5">${latestVal > 0 ? `${escapeHtml(c.latestDate || '-')} · ${c.latestArea || '-'}㎡ · ${escapeHtml(c.latestFloor || '-')}층` : (needsKey ? 'API 키 설정 필요' : '최근 6개월 거래 없음')}</p>
+                <p class="text-base font-bold ${latestVal > 0 ? 'text-slate-900' : (c.apiError ? 'text-rose-600' : 'text-slate-900')} mt-0.5">${latestVal > 0 ? formatEok(latestVal) : (c.apiError ? '조회 오류' : (needsKey ? '키 설정 대기' : (Number(c.regionTotalTrades || 0) > 0 ? '매칭 0건' : '거래 없음')))}</p>
+                <p class="text-[11px] ${c.apiError ? 'text-rose-500' : 'text-slate-400'} mt-0.5">${latestVal > 0 ? `${escapeHtml(c.latestDate || '-')} · ${c.latestArea || '-'}㎡ · ${escapeHtml(c.latestFloor || '-')}층` : (c.apiError ? escapeHtml(c.apiError) : (needsKey ? 'MOLIT_API_KEY 설정 필요' : (Number(c.regionTotalTrades || 0) > 0 ? `지역 거래 ${Number(c.regionTotalTrades)}건 수신 · 키워드 확인 필요${(c.sampleNames && c.sampleNames.length) ? ' (예: ' + escapeHtml(c.sampleNames.slice(0, 2).join(', ')) + ')' : ''}` : '최근 6개월 거래 없음')))}</p>
               </div>
               <div>
                 <p class="text-[11px] text-slate-400">6개월 평균 / 건수</p>
