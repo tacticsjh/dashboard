@@ -2430,7 +2430,7 @@
         btn.innerHTML = '<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i> 조회 중...';
         if (window.lucide) lucide.createIcons();
       }
-      callApi('getAptPrices', { forceRefresh: Boolean(forceRefresh) })
+      apiCall('getAptPrices', { forceRefresh: Boolean(forceRefresh) })
         .then((res) => {
           if (res && res.ok !== false) {
             state.aptPrices = res;
@@ -2460,7 +2460,23 @@
 
       const priceMap = {};
       (apt.complexes || []).forEach((c) => { priceMap[c.id] = c; });
-      const items = watchlist.map((w) => Object.assign({}, w, priceMap[w.id] || {}));
+      const items = watchlist.map((w) => {
+        const pm = priceMap[w.id] || {};
+        return Object.assign({}, pm, w, {
+          latestPrice: pm.latestPrice || 0,
+          avgPrice: pm.avgPrice || 0,
+          latestDate: pm.latestDate || '',
+          latestArea: pm.latestArea || 0,
+          latestFloor: pm.latestFloor || '',
+          tradeCount: pm.tradeCount || 0,
+          trades: pm.trades || [],
+          regionTotalTrades: pm.regionTotalTrades || 0,
+          otherAreaCount: pm.otherAreaCount || 0,
+          apiError: pm.apiError || '',
+          sampleNames: pm.sampleNames || [],
+          manualKbPrice: w.manualKbPrice || 0
+        });
+      });
 
       const cntEl = document.getElementById('re-watch-count');
       if (cntEl) cntEl.textContent = `${items.length}곳`;
@@ -2551,7 +2567,7 @@
 
             <div class="flex flex-wrap items-center gap-2">
               <label class="text-[11px] font-semibold text-slate-500 shrink-0">수동 KB시세</label>
-              <input type="number" min="0" step="1000000" value="${kbVal > 0 ? kbVal : ''}" placeholder="원 단위 입력" data-kb-input="${escapeHtml(c.id)}" class="flex-1 min-w-[120px] px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg" />
+              <input type="text" inputmode="numeric" value="${kbVal > 0 ? kbVal.toLocaleString('ko-KR') : ''}" placeholder="예: 1,200,000,000" data-kb-input="${escapeHtml(c.id)}" class="flex-1 min-w-[120px] px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg" />
               <button type="button" data-kb-save="${escapeHtml(c.id)}" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-white text-[11px] font-semibold hover:bg-slate-900 transition">저장</button>
             </div>
 
@@ -2569,9 +2585,11 @@
             const inp = wrap.querySelector(`[data-kb-input="${id}"]`);
             const target = items.find((x) => x.id === id);
             if (!target || !inp) return;
-            const kb = Number(inp.value || 0);
+            const kb = Number(String(inp.value || '').replace(/[^0-9]/g, '')) || 0;
             btn.disabled = true;
-            callApi('saveRealEstate', {
+            const origText = btn.textContent;
+            btn.textContent = '저장중';
+            apiCall('saveRealEstate', {
               payload: {
                 id: target.id,
                 section: '시세추적',
@@ -2586,10 +2604,13 @@
               }
             }).then((res) => {
               if (res && res.realEstateData) state.realEstateData = res.realEstateData;
-              showToast('수동 KB시세가 저장되었습니다.', 'success');
+              if (state.aptPrices && Array.isArray(state.aptPrices.complexes)) {
+                state.aptPrices.complexes = state.aptPrices.complexes.map((x) => x.id === target.id ? Object.assign({}, x, { manualKbPrice: kb }) : x);
+              }
+              showToast(`수동 KB시세 ${kb > 0 ? formatKRW(kb) : '미입력'} 저장 완료`, 'success');
               renderAptWatchlist();
-            }).catch((err) => showToast('저장 실패: ' + err.message, 'error'))
-              .finally(() => { btn.disabled = false; });
+            }).catch((err) => showToast('수동 KB시세 저장 실패: ' + (err && err.message ? err.message : err), 'error'))
+              .finally(() => { btn.disabled = false; btn.textContent = origText; });
           });
         });
 
@@ -2604,7 +2625,7 @@
           btn.addEventListener('click', () => {
             const id = btn.getAttribute('data-re-del');
             if (!confirm('이 추적 단지를 삭제할까요?')) return;
-            callApi('deleteRealEstate', { id }).then((res) => {
+            apiCall('deleteRealEstate', { id }).then((res) => {
               if (res && res.realEstateData) state.realEstateData = res.realEstateData;
               showToast('삭제되었습니다.', 'success');
               renderRealEstate();
